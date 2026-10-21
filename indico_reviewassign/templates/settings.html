@@ -1,0 +1,24 @@
+{% extends 'events/management/base.html' %}
+{% from 'forms/_form.html' import form_header, form_rows, form_footer %}
+
+{% block title %}{% trans %}Review assignment{% endtrans %}{% endblock %}
+
+{% block content %}
+    {% if tracks %}
+        <div class="i-callout" style="margin-bottom: 1em;">
+            {% trans %}Assignment boards:{% endtrans %}
+            {% for track in tracks %}
+                <a href="{{ url_for_plugin('reviewassign.board_track', track) }}">{{ track.title }}</a>{% if not loop.last %} · {% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="i-callout warning" style="margin-bottom: 1em;">
+            {% trans %}This event has no tracks. Reviewers are assigned per track, so create tracks first.{% endtrans %}
+        </div>
+    {% endif %}
+    {{ form_header(form) }}
+    {{ form_rows(form) }}
+    {% call form_footer(form) %}
+        <input class="i-button big highlight" type="submit" value="{% trans %}Save{% endtrans %}">
+    {% endcall %}
+{% endblock %}

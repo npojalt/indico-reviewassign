@@ -1,0 +1,17 @@
+{% extends 'emails/base_i18n.txt' %}
+
+{% block subject -%}
+    {% trans id=assignment.abstract.friendly_id %}Reviewer needed for abstract #{{ id }}{% endtrans %}
+{%- endblock %}
+
+{% block header_recipient %}{% trans %}Dear convener,{% endtrans %}{% endblock %}
+
+{% block body -%}
+{% trans name=assignment.user.full_name, id=assignment.abstract.friendly_id, title=assignment.abstract.title, track=assignment.track.title -%}
+{{ name }} has declared a conflict of interest and stepped back from reviewing abstract #{{ id }}
+"{{ title }}" in the track "{{ track }}".
+{%- endtrans %}
+
+{% trans %}Please assign a replacement reviewer on the assignment board:{% endtrans %}
+{{ url_for_plugin('reviewassign.board_track', assignment.track, _external=true) }}
+{%- endblock %}

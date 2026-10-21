@@ -1,0 +1,25 @@
+{% extends 'emails/base_i18n.txt' %}
+
+{% block subject -%}
+    {% trans title=event.title %}Abstracts assigned to you for review: {{ title }}{% endtrans %}
+{%- endblock %}
+
+{% block header_recipient %}{% trans name=user.first_name %}Dear {{ name }},{% endtrans %}{% endblock %}
+
+{% block body -%}
+{% trans count=assignments|length, title=event.title -%}
+You have been asked to review {{ count }} abstract(s) for "{{ title }}":
+{%- endtrans %}
+
+{% for assignment in assignments -%}
+  #{{ assignment.abstract.friendly_id }} {{ assignment.abstract.title }} ({{ assignment.track.title }})
+{% endfor %}
+{% trans %}Your review queue lists them, with a link to each one:{% endtrans %}
+{{ url_for_plugin('reviewassign.queue', event, _external=true) }}
+
+{% trans -%}
+If you recognise an abstract as the work of someone you are close to -- a colleague at your institution, a
+recent collaborator, a personal connection -- please use "Declare conflict of interest" on its page rather
+than reviewing it.
+{%- endtrans %}
+{%- endblock %}

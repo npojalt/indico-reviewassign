@@ -1,0 +1,27 @@
+{% extends 'events/display/conference/base.html' %}
+
+{% block title %}{% trans %}Review assignment{% endtrans %}{% endblock %}
+
+{% block content %}
+    <p>{% trans n=per_abstract %}Each abstract should get {{ n }} review(s). Choose a track to assign its abstracts.{% endtrans %}</p>
+    <table class="i-table-widget">
+        <thead>
+            <tr>
+                <th>{% trans %}Track{% endtrans %}</th>
+                <th>{% trans %}Abstracts under review{% endtrans %}</th>
+                <th>{% trans %}Short of reviewers{% endtrans %}</th>
+                <th>{% trans %}Replacements needed{% endtrans %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for track, total, short, replacements in summary %}
+                <tr>
+                    <td><a href="{{ url_for_plugin('reviewassign.board_track', track) }}">{{ track.title }}</a></td>
+                    <td>{{ total }}</td>
+                    <td>{% if short %}<span class="text-warning">{{ short }}</span>{% else %}0{% endif %}</td>
+                    <td>{% if replacements %}<span class="text-error">{{ replacements }}</span>{% else %}0{% endif %}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

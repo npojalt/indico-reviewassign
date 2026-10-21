@@ -1,0 +1,177 @@
+{% extends 'events/display/conference/base.html' %}
+{% from 'reviewassign:_macros.html' import csrf, track_tabs, state_badge %}
+{% from 'forms/_form.html' import form_header, form_rows, form_footer %}
+
+{% block title %}{% trans %}Review assignment{% endtrans %}: {{ track.title }}{% endblock %}
+
+{% block content %}
+    {{ track_tabs(tracks, track) }}
+
+    {% if replacements %}
+        <div class="i-callout warning" style="margin-bottom: 1.5em;">
+            <strong>{% trans %}Replacement reviewers needed{% endtrans %}</strong>
+            <ul style="margin: .5em 0 0 1.2em;">
+                {% for assignment in replacements %}
+                    <li>
+                        #{{ assignment.abstract.friendly_id }} {{ assignment.abstract.title }} —
+                        {% trans name=assignment.user.full_name %}{{ name }} declared a conflict{% endtrans %}:
+                        <em>{{ assignment.conflict.reason.title if assignment.conflict else '' }}</em>
+                        {%- if assignment.conflict and assignment.conflict.comment %} ({{ assignment.conflict.comment }}){% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            <div class="text-superfluous" style="margin-top: .4em;">
+                {%- trans %}Conflict reasons are shown only here, to organisers and conveners.{% endtrans -%}
+            </div>
+        </div>
+    {% endif %}
+
+    <h3 id="pool">{% trans %}Reviewer pool{% endtrans %}</h3>
+    {% if pool %}
+        <table class="i-table-widget">
+            <thead>
+                <tr>
+                    <th>{% trans %}Reviewer{% endtrans %}</th>
+                    <th title="{% trans %}Assignments across the whole event{% endtrans %}">{% trans %}Assigned{% endtrans %}</th>
+                    <th>{% trans %}Completed{% endtrans %}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in pool %}
+                    {% set assigned, completed = workload[user] %}
+                    <tr>
+                        <td>{{ user.full_name }} <span class="text-superfluous">{{ user.email }}</span></td>
+                        <td>{{ assigned }}</td>
+                        <td>{{ completed }}</td>
+                        <td>
+                            <form method="post" style="display: inline;"
+                                  action="{{ url_for_plugin('reviewassign.pool_remove', track, user_id=user.id) }}" data-title="{% trans %}Remove reviewer{% endtrans %}"
+                                  data-confirm="{% trans name=user.full_name %}Remove {{ name }} from this track's pool? Their existing assignments stay.{% endtrans %}">
+                                {{ csrf() }}
+                                <button class="i-button icon-remove text-color danger" type="submit"
+                                        title="{% trans %}Remove from pool{% endtrans %}"></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="i-callout">{% trans %}No reviewers in this track's pool yet. Add some below, or import the track's Indico reviewers.{% endtrans %}</div>
+    {% endif %}
+
+    <div class="flexrow" style="gap: 2em; align-items: flex-start; margin-top: 1em; flex-wrap: wrap;">
+        <form method="post" action="{{ url_for_plugin('reviewassign.pool_add', track) }}" style="flex: 1 1 320px;">
+            {{ csrf() }}
+            {{ form_rows(pool_form) }}
+            <input class="i-button highlight" type="submit" value="{% trans %}Add to pool{% endtrans %}">
+        </form>
+        <form method="post" action="{{ url_for_plugin('reviewassign.pool_import', track) }}">
+            {{ csrf() }}
+            <button class="i-button" type="submit">{% trans %}Import the track's Indico reviewers{% endtrans %}</button>
+        </form>
+    </div>
+
+    <h3 id="auto">{% trans %}Auto-assign{% endtrans %}</h3>
+    <p class="text-superfluous">
+        {%- trans -%}
+            Goes through the abstracts in number order and gives each one reviewers until it has enough, always
+            choosing the eligible reviewer with the fewest assignments. Authors and anyone with a declared conflict
+            are skipped. You see the plan before anything is assigned.
+        {%- endtrans -%}
+    </p>
+    <form method="get" action="{{ url_for_plugin('reviewassign.auto_assign', track) }}" class="flexrow" style="gap: 1em; align-items: flex-end; flex-wrap: wrap;">
+        <label>{{ auto_form.per_abstract.label.text }}<br>{{ auto_form.per_abstract(style='width: 6em;', min=1) }}</label>
+        <label>{{ auto_form.cap.label.text }}<br>{{ auto_form.cap(style='width: 6em;', min=0) }}</label>
+        <button class="i-button highlight" type="submit">{% trans %}Preview auto-assign{% endtrans %}</button>
+    </form>
+
+    <h3 id="abstracts">{% trans %}Abstracts{% endtrans %}</h3>
+    {% if abstracts %}
+        <form method="post" action="{{ url_for_plugin('reviewassign.assign', track) }}">
+            {{ csrf() }}
+            <div class="flexrow" style="gap: .6em; align-items: center; margin-bottom: .6em; flex-wrap: wrap;">
+                <label for="assign-user">{% trans %}Assign the ticked abstracts to{% endtrans %}</label>
+                <select id="assign-user" name="user_id">
+                    <option value="">{% trans %}choose a reviewer…{% endtrans %}</option>
+                    {% for user in pool %}
+                        {% set assigned, completed = workload[user] %}
+                        <option value="{{ user.id }}">{{ user.full_name }} ({{ assigned }} / {{ completed }})</option>
+                    {% endfor %}
+                </select>
+                <button class="i-button highlight" type="submit">{% trans %}Assign{% endtrans %}</button>
+                <span class="text-superfluous">{% trans %}(assigned / completed){% endtrans %}</span>
+            </div>
+            <table class="i-table-widget" id="reviewassign-abstracts">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="reviewassign-select-all" title="{% trans %}Select all{% endtrans %}"></th>
+                        <th>#</th>
+                        <th>{% trans %}Abstract{% endtrans %}</th>
+                        <th>{% trans %}Reviews{% endtrans %}</th>
+                        <th>{% trans %}Reviewers{% endtrans %}</th>
+                        <th>{% trans %}Recommendations{% endtrans %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for abstract in abstracts %}
+                        {% set rows = assignments[abstract.id] %}
+                        {% set active = rows|selectattr('state', 'in', ACTIVE_STATES)|list %}
+                        {% set done = rows|selectattr('state', 'equalto', AssignmentState.completed)|list %}
+                        <tr>
+                            <td><input type="checkbox" name="abstract_id" value="{{ abstract.id }}" class="js-abstract-checkbox"></td>
+                            <td>{{ abstract.friendly_id }}</td>
+                            <td>
+                                <a href="{{ url_for('abstracts.display_abstract', abstract) }}">{{ abstract.title }}</a>
+                                {% set conflicted_names = ineligible[abstract.id] %}
+                                {% if conflicted_names %}
+                                    <div class="text-superfluous" title="{% trans %}Author, speaker or declared conflict -- cannot be assigned{% endtrans %}">
+                                        {% trans %}Ineligible:{% endtrans %} {{ conflicted_names|join(', ') }}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="{% if active|length < per_abstract %}text-warning{% else %}text-success{% endif %}">
+                                    {{ done|length }} / {{ active|length }} / {{ per_abstract }}
+                                </span>
+                            </td>
+                            <td><div style="display: flex; flex-direction: column; align-items: flex-start; gap: .3em;">
+                                {% for assignment in rows %}
+                                    <div style="display: flex; align-items: center; gap: .3em; white-space: nowrap;">
+                                        {{ assignment.user.full_name }} {{ state_badge(assignment) }}
+                                        {% if assignment.state in ACTIVE_STATES %}
+                                            <button class="i-button icon-remove text-color danger" type="submit"
+                                                    formaction="{{ url_for_plugin('reviewassign.assignment_remove', track, assignment_id=assignment.id) }}"
+                                                    formmethod="post"
+                                                    title="{% trans %}Remove this assignment{% endtrans %}"></button>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div></td>
+                            <td><div style="display: flex; flex-direction: column; align-items: flex-start; gap: .3em;">
+                                {% for rec, count in recommendation_counts(abstract).items() %}
+                                    <span class="i-tag {{ rec.css_class }}" style="white-space: nowrap;">{{ count }}× {{ rec.title }}</span>
+                                {% endfor %}
+                            </div></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p class="text-superfluous">{% trans %}Reviews: completed / assigned / target.{% endtrans %}</p>
+        </form>
+        <script>
+            (function() {
+                'use strict';
+                const all = document.getElementById('reviewassign-select-all');
+                all.addEventListener('change', () => {
+                    document.querySelectorAll('#reviewassign-abstracts .js-abstract-checkbox').forEach(box => {
+                        box.checked = all.checked;
+                    });
+                });
+            })();
+        </script>
+    {% else %}
+        <div class="i-callout">{% trans %}No abstracts are awaiting review in this track.{% endtrans %}</div>
+    {% endif %}
+{% endblock %}

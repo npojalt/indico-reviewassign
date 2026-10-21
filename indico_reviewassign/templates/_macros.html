@@ -1,0 +1,45 @@
+{#- Shared pieces of the plugin's pages. -#}
+
+{% macro csrf() -%}
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+{%- endmacro %}
+
+
+{% macro track_tabs(tracks, current) %}
+    {% if tracks|length > 1 %}
+        <div class="group i-selection" style="margin-bottom: 1em; flex-wrap: wrap;">
+            {% for track in tracks %}
+                <a class="i-button{% if track == current %} highlight{% endif %}"
+                   href="{{ url_for_plugin('reviewassign.board_track', track) }}">{{ track.title }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+
+{% macro state_badge(assignment) -%}
+    {%- set css = {1: '', 2: 'success', 3: 'error', 4: 'visited'}[assignment.state.value] -%}
+    <span class="i-tag {{ css }}" title="{{ assignment.state.title }}">{{ assignment.state.title }}</span>
+{%- endmacro %}
+
+
+{#- The people on an abstract, as the blind mode allows a reviewer to see them.
+    Double-blind shows nothing that Indico holds about who wrote it. -#}
+{% macro persons(abstract, blind_mode) %}
+    {% if blind_mode == 'double' %}
+        <div class="i-callout info" style="margin: .5em 0;">
+            {%- trans %}This review is double-blind: the authors' names, affiliations and contact details are
+            hidden from you. If the text of the abstract itself identifies its authors, review it on its merits
+            regardless, and tell the conveners in your comment.{% endtrans -%}
+        </div>
+    {% else %}
+        {% for label, people in ((_('Authors'), abstract.primary_authors), (_('Co-authors'), abstract.secondary_authors), (_('Speakers'), abstract.speakers)) if people %}
+            <div class="info-line">
+                <strong>{{ label }}:</strong>
+                {% for person in people -%}
+                    {{ person.full_name }}{% if person.affiliation %} ({{ person.affiliation }}){% endif %}{% if not loop.last %}; {% endif %}
+                {%- endfor %}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endmacro %}

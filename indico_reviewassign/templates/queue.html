@@ -1,0 +1,33 @@
+{% extends 'events/display/conference/base.html' %}
+{% from 'reviewassign:_macros.html' import state_badge %}
+
+{% block title %}{% trans %}My review queue{% endtrans %}{% endblock %}
+
+{% block content %}
+    {% for state, heading in ((AssignmentState.assigned, _('To review')), (AssignmentState.completed, _('Reviewed')), (AssignmentState.declined_coi, _('Declined')), ('closed', _('Closed before you reviewed'))) %}
+        {% set items = groups[state] %}
+        {% if items or state == AssignmentState.assigned %}
+            <h3>{{ heading }} <span class="text-superfluous">({{ items|length }})</span></h3>
+            {% if items %}
+                <table class="i-table-widget">
+                    <thead>
+                        <tr><th>#</th><th>{% trans %}Abstract{% endtrans %}</th><th>{% trans %}Track{% endtrans %}</th><th>{% trans %}Assigned{% endtrans %}</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in items %}
+                            <tr>
+                                <td>{{ assignment.abstract.friendly_id }}</td>
+                                <td><a href="{{ url_for_plugin('reviewassign.review', event, assignment_id=assignment.id) }}">{{ assignment.abstract.title }}</a></td>
+                                <td>{{ assignment.track.title }}</td>
+                                <td>{{ assignment.assigned_dt|format_date }}</td>
+                                <td>{% if state == 'closed' %}<span class="i-tag">{{ assignment.abstract.public_state.title }}</span>{% else %}{{ state_badge(assignment) }}{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="i-callout">{% trans %}Nothing waiting for you.{% endtrans %}</div>
+            {% endif %}
+        {% endif %}
+    {% endfor %}
+{% endblock %}

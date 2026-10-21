@@ -1,0 +1,97 @@
+{% extends 'events/display/conference/base.html' %}
+{% from 'reviewassign:_macros.html' import persons, state_badge %}
+{% from 'forms/_form.html' import form_header, form_rows, form_footer %}
+
+{% macro render_review(review) %}
+    {% set record = review.reviewassign_recommendation %}
+    {% if record %}
+        <div><span class="i-tag {{ record.recommendation.css_class }}">{{ record.recommendation.title }}</span></div>
+    {% endif %}
+    {% if review.ratings %}
+        <ul style="margin: .5em 0 .5em 1.2em;">
+            {% for rating in review.ratings|sort(attribute='question.position') if not rating.question.is_deleted %}
+                <li>{{ rating.question.title }}: <strong>{{ rating.question.field.get_friendly_value(rating.value) }}</strong></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if record and record.comment %}
+        <div style="white-space: pre-wrap;">{{ record.comment }}</div>
+    {% endif %}
+{% endmacro %}
+
+{% block title %}#{{ abstract.friendly_id }} {{ abstract.title }}{% endblock %}
+
+{% block content %}
+    <div class="flexrow f-j-space-between" style="margin-bottom: 1em; gap: 1em; flex-wrap: wrap;">
+        <div>
+            <a href="{{ url_for_plugin('reviewassign.queue', event) }}">← {% trans %}My review queue{% endtrans %}</a>
+            · {{ state_badge(assignment) }}
+            · {% trans n=my_number %}You are Reviewer {{ n }}{% endtrans %}
+        </div>
+        {% if assignment.state.name == 'assigned' and abstract.state.name == 'submitted' %}
+            <a class="i-button danger" href="{{ url_for_plugin('reviewassign.conflict', event, assignment_id=assignment.id) }}">
+                {%- trans %}Declare conflict of interest{% endtrans -%}
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="i-box" style="margin-bottom: 1.5em;">
+        <div class="i-box-content">
+            <div class="info-line"><strong>{% trans %}Track{% endtrans %}:</strong> {{ assignment.track.title }}</div>
+            {% if abstract.submitted_contrib_type %}
+                <div class="info-line"><strong>{% trans %}Contribution type{% endtrans %}:</strong> {{ abstract.submitted_contrib_type.name }}</div>
+            {% endif %}
+            {{ persons(abstract, blind_mode) }}
+            <div class="js-mathjax" style="margin-top: 1em;" id="reviewassign-abstract-content">{{ abstract.description }}</div>
+            {% for fv in field_values if fv.data not in (none, '', []) %}
+                <div class="info-line" style="margin-top: .6em;"><strong>{{ fv.contribution_field.title }}:</strong> {{ fv.friendly_data }}</div>
+            {% endfor %}
+            {% if abstract.files %}
+                <div style="margin-top: 1em;">
+                    <strong>{% trans %}Attachments{% endtrans %}:</strong>
+                    {% for file in abstract.files %}
+                        <a href="{{ url_for_plugin('reviewassign.attachment', event, assignment_id=assignment.id, file_id=file.id, filename=file.filename) }}">{{ file.filename }}</a>{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if discussion_url %}
+        <p><a class="i-button icon-bubble" href="{{ discussion_url }}">{% trans %}Discussion with the authors{% endtrans %}</a></p>
+    {% endif %}
+
+    {% if form %}
+        <h3>{% if assignment.review %}{% trans %}Your review{% endtrans %}{% else %}{% trans %}Write your review{% endtrans %}{% endif %}</h3>
+        {{ form_header(form, id='reviewassign-review-form') }}
+        {{ form_rows(form, fields=('recommendation',)) }}
+        {# core styles the rating scale only inside this container #}
+        <div class="review-questions">{{ form_rows(form, fields=form.question_field_names) }}</div>
+        {{ form_rows(form, fields=('comment',)) }}
+        {% call form_footer(form) %}
+            <input class="i-button big highlight" type="submit"
+                   value="{% if assignment.review %}{% trans %}Update review{% endtrans %}{% else %}{% trans %}Submit review{% endtrans %}{% endif %}">
+        {% endcall %}
+    {% elif abstract.state.name != 'submitted' %}
+        <div class="i-callout">{% trans state=abstract.public_state.title %}Reviewing is closed: this abstract is now “{{ state }}”.{% endtrans %}</div>
+    {% elif assignment.state.name == 'declined_coi' %}
+        <div class="i-callout">{% trans %}You declined this review for a conflict of interest.{% endtrans %}</div>
+    {% endif %}
+
+    {% if not show_peers %}
+    {% elif assignment.state.name == 'completed' %}
+        <h3>{% trans %}Other reviews{% endtrans %}</h3>
+        {% if peer_reviews %}
+            {% for number, peer in peer_reviews %}
+                <div class="i-box" style="margin-bottom: 1em;">
+                    <div class="i-box-header"><div class="i-box-title">{% trans n=number %}Reviewer {{ n }}{% endtrans %}</div></div>
+                    <div class="i-box-content">{{ render_review(peer.review) }}</div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="i-callout">{% trans %}No other reviews to show yet.{% endtrans %}</div>
+        {% endif %}
+    {% else %}
+        <p class="text-superfluous">{% trans %}Other reviewers' reviews become visible once you submit your own.{% endtrans %}</p>
+    {% endif %}
+{% endblock %}

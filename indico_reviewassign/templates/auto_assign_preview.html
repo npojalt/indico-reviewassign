@@ -1,0 +1,49 @@
+{% extends 'events/display/conference/base.html' %}
+{% from 'reviewassign:_macros.html' import csrf %}
+
+{% block title %}{% trans %}Auto-assign preview{% endtrans %}: {{ track.title }}{% endblock %}
+
+{% block content %}
+    <p>
+        {% trans count=pairs|length, n=form.per_abstract.data -%}
+            This run would make {{ count }} assignment(s), aiming for {{ n }} review(s) per abstract.
+        {%- endtrans %}
+        {% if form.cap.data %}{% trans cap=form.cap.data %}No reviewer goes above {{ cap }} assignments.{% endtrans %}{% endif %}
+    </p>
+
+    {% if shortfalls %}
+        <div class="i-callout warning">
+            <strong>{% trans %}Not enough eligible reviewers for:{% endtrans %}</strong>
+            <ul style="margin: .4em 0 0 1.2em;">
+                {% for abstract, missing in shortfalls %}
+                    <li>#{{ abstract.friendly_id }} {{ abstract.title }} — {% trans n=missing %}{{ n }} short{% endtrans %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if pairs %}
+        <table class="i-table-widget" style="margin: 1em 0;">
+            <thead><tr><th>{% trans %}Reviewer{% endtrans %}</th><th>{% trans %}New abstracts{% endtrans %}</th></tr></thead>
+            <tbody>
+                {% for user, abstracts in by_user.items()|sort(attribute='0.full_name') %}
+                    <tr>
+                        <td>{{ user.full_name }}</td>
+                        <td>{% for abstract in abstracts %}#{{ abstract.friendly_id }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <form method="post" action="{{ url_for_plugin('reviewassign.auto_assign', track) }}">
+            {{ csrf() }}
+            <input type="hidden" name="per_abstract" value="{{ form.per_abstract.data }}">
+            <input type="hidden" name="cap" value="{{ form.cap.data }}">
+            <input type="hidden" name="confirm" value="1">
+            <button class="i-button highlight" type="submit">{% trans %}Make these assignments{% endtrans %}</button>
+            <a class="i-button" href="{{ url_for_plugin('reviewassign.board_track', track) }}">{% trans %}Cancel{% endtrans %}</a>
+        </form>
+    {% else %}
+        <div class="i-callout">{% trans %}Nothing to assign: every abstract already has enough reviewers, or no one eligible is left.{% endtrans %}</div>
+        <a class="i-button" href="{{ url_for_plugin('reviewassign.board_track', track) }}">{% trans %}Back to the board{% endtrans %}</a>
+    {% endif %}
+{% endblock %}

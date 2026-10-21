@@ -1,0 +1,20 @@
+{% extends 'events/display/conference/base.html' %}
+{% from 'forms/_form.html' import form_header, form_rows, form_footer %}
+
+{% block title %}{% trans %}Declare a conflict of interest{% endtrans %}{% endblock %}
+
+{% block content %}
+    <p>
+        {% trans id=assignment.abstract.friendly_id, title=assignment.abstract.title -%}
+            You are stepping back from reviewing #{{ id }} "{{ title }}". It leaves your queue and the conveners are
+            asked to find someone else. Your reason is seen only by the organisers and conveners -- never by the
+            authors or the other reviewers.
+        {%- endtrans %}
+    </p>
+    {{ form_header(form) }}
+    {{ form_rows(form) }}
+    {% call form_footer(form) %}
+        <input class="i-button big danger" type="submit" value="{% trans %}Decline this review{% endtrans %}">
+        <a class="i-button big" href="{{ url_for_plugin('reviewassign.review', event, assignment_id=assignment.id) }}">{% trans %}Cancel{% endtrans %}</a>
+    {% endcall %}
+{% endblock %}
