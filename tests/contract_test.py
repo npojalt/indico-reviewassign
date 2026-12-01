@@ -18,6 +18,9 @@ def test_signal_names_are_the_shared_ones():
     assert contract.DISCUSSION_URL == 'abstractreview.discussion-url'
     assert contract.OUTCOME_LABEL == 'abstractreview.outcome-label'
     assert contract.WAITLIST_RANK == 'abstractreview.waitlist-rank'
+    assert contract.REVISION_SUBMITTED == 'abstractreview.revision-submitted'
+    assert contract.REVIEW_STATUS == 'abstractreview.review-status'
+    assert contract.REMIND_REVIEWERS == 'abstractreview.remind-reviewers'
 
 
 def test_first_value_skips_none_and_defaults():

@@ -8,22 +8,62 @@
     {{ track_tabs(tracks, track) }}
 
     {% if replacements %}
-        <div class="i-callout warning" style="margin-bottom: 1.5em;">
+        <div class="warning-message-box" style="margin-bottom: 1.5em;"><div class="message-box-content"><span class="icon"></span><div class="message-text">
             <strong>{% trans %}Replacement reviewers needed{% endtrans %}</strong>
             <ul style="margin: .5em 0 0 1.2em;">
                 {% for assignment in replacements %}
                     <li>
                         #{{ assignment.abstract.friendly_id }} {{ assignment.abstract.title }} —
-                        {% trans name=assignment.user.full_name %}{{ name }} declared a conflict{% endtrans %}:
-                        <em>{{ assignment.conflict.reason.title if assignment.conflict else '' }}</em>
-                        {%- if assignment.conflict and assignment.conflict.comment %} ({{ assignment.conflict.comment }}){% endif %}
+                        {% if assignment.state.name == 'declined_coi' %}
+                            {% trans name=assignment.user.full_name %}{{ name }} declared a conflict{% endtrans %}:
+                            <em>{{ assignment.conflict.reason.title if assignment.conflict else '' }}</em>
+                            {%- if assignment.conflict and assignment.conflict.comment %} ({{ assignment.conflict.comment }}){% endif %}
+                        {% elif assignment.state.name == 'stepped_aside' %}
+                            {% trans name=assignment.user.full_name %}{{ name }} stepped aside: the abstract identifies its authors{% endtrans %}
+                        {% else %}
+                            {% trans name=assignment.user.full_name %}the review by {{ name }} was excluded from judging{% endtrans %}
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>
             <div class="text-superfluous" style="margin-top: .4em;">
                 {%- trans %}Conflict reasons are shown only here, to organisers and conveners.{% endtrans -%}
             </div>
-        </div>
+        </div></div></div>
+    {% endif %}
+
+    {% if blind_reports %}
+        <div class="danger-message-box" style="margin-bottom: 1.5em;" id="reviewassign-blind-reports"><div class="message-box-content"><span class="icon"></span><div class="message-text">
+            <strong>{% trans %}Identifying information reported{% endtrans %}</strong>
+            <ul style="margin: .5em 0 0 1.2em;">
+                {% for report in blind_reports %}
+                    {% set abstract = report.abstract %}
+                    <li style="margin-bottom: .6em;">
+                        #{{ abstract.friendly_id }} {{ abstract.title }} —
+                        {% trans name=report.assignment.user.full_name, where=report.where %}{{ name }}, in: {{ where }}{% endtrans %}
+                        {%- if report.stepped_aside %} <span class="i-tag">{% trans %}stepped aside{% endtrans %}</span>{% endif %}
+                        <div style="white-space: pre-wrap; margin: .2em 0;"><em>{{ report.comment }}</em></div>
+                        <div style="display: flex; flex-wrap: wrap; gap: .3em; align-items: center;">
+                            {% for other in assignments[abstract.id] if other.state.name == 'completed' %}
+                                <a class="i-button icon-eye-blocked" href="{{ url_for_plugin('reviewassign.exclude_review', track, assignment_id=other.id) }}">
+                                    {%- trans name=other.user.full_name %}Exclude review by {{ name }}{% endtrans -%}
+                                </a>
+                            {% endfor %}
+                            {% for state, label in (('handled', _('Mark handled')), ('dismissed', _('Dismiss'))) %}
+                                <form method="post" style="display: inline;" action="{{ url_for_plugin('reviewassign.blind_resolve', track, report_id=report.id) }}">
+                                    {{ csrf() }}
+                                    <input type="hidden" name="state" value="{{ state }}">
+                                    <button class="i-button" type="submit">{{ label }}</button>
+                                </form>
+                            {% endfor %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            <div class="text-superfluous">
+                {%- trans %}Excluding a review takes it out of the abstract's score in Indico; the plugin keeps a copy for the record.{% endtrans -%}
+            </div>
+        </div></div></div>
     {% endif %}
 
     <h3 id="pool">{% trans %}Reviewer pool{% endtrans %}</h3>
@@ -58,7 +98,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="i-callout">{% trans %}No reviewers in this track's pool yet. Add some below, or import the track's Indico reviewers.{% endtrans %}</div>
+        <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}No reviewers in this track's pool yet. Add some below, or import the track's Indico reviewers.{% endtrans %}</div></div></div>
     {% endif %}
 
     <div class="flexrow" style="gap: 2em; align-items: flex-start; margin-top: 1em; flex-wrap: wrap;">
@@ -118,12 +158,16 @@
                     {% for abstract in abstracts %}
                         {% set rows = assignments[abstract.id] %}
                         {% set active = rows|selectattr('state', 'in', ACTIVE_STATES)|list %}
-                        {% set done = rows|selectattr('state', 'equalto', AssignmentState.completed)|list %}
+                        {# A review written before the latest revision is not a completed one. #}
+                        {% set done = rows|selectattr('state', 'equalto', AssignmentState.completed)|rejectattr('is_pre_revision')|list %}
                         <tr>
                             <td><input type="checkbox" name="abstract_id" value="{{ abstract.id }}" class="js-abstract-checkbox"></td>
                             <td>{{ abstract.friendly_id }}</td>
                             <td>
                                 <a href="{{ url_for('abstracts.display_abstract', abstract) }}">{{ abstract.title }}</a>
+                                {% if abstract.id in reported %}
+                                    <div style="margin-top: .2em;"><span class="i-tag error" style="white-space: nowrap;" title="{% trans %}A reviewer reported that it identifies its authors{% endtrans %}">{% trans %}Blind compromised{% endtrans %}</span></div>
+                                {% endif %}
                                 {% set conflicted_names = ineligible[abstract.id] %}
                                 {% if conflicted_names %}
                                     <div class="text-superfluous" title="{% trans %}Author, speaker or declared conflict -- cannot be assigned{% endtrans %}">
@@ -140,6 +184,15 @@
                                 {% for assignment in rows %}
                                     <div style="display: flex; align-items: center; gap: .3em; white-space: nowrap;">
                                         {{ assignment.user.full_name }} {{ state_badge(assignment) }}
+                                        {% if assignment.state.name == 'assigned' or (assignment.state.name == 'completed' and assignment.update_requested_dt) %}
+                                            <button class="i-button icon-mail" type="submit"
+                                                    formaction="{{ url_for_plugin('reviewassign.remind', track, assignment_id=assignment.id) }}"
+                                                    formmethod="post"
+                                                    title="{% trans %}Email a reminder{% endtrans %}{% if assignment.last_notified_dt %} ({% trans date=assignment.last_notified_dt|format_datetime('short') %}last emailed {{ date }}{% endtrans %}){% endif %}"></button>
+                                        {% elif assignment.state.name == 'completed' %}
+                                            <a class="i-button icon-loop" href="{{ url_for_plugin('reviewassign.request_update', track, assignment_id=assignment.id) }}"
+                                               title="{% trans %}Ask the reviewer to update this review{% endtrans %}"></a>
+                                        {% endif %}
                                         {% if assignment.state in ACTIVE_STATES %}
                                             <button class="i-button icon-remove text-color danger" type="submit"
                                                     formaction="{{ url_for_plugin('reviewassign.assignment_remove', track, assignment_id=assignment.id) }}"
@@ -158,7 +211,7 @@
                     {% endfor %}
                 </tbody>
             </table>
-            <p class="text-superfluous">{% trans %}Reviews: completed / assigned / target.{% endtrans %}</p>
+            <p class="text-superfluous">{% trans %}Reviews: completed / assigned / target. A pre-revision review was written before the authors' latest revision: it counts again once its reviewer updates it.{% endtrans %}</p>
         </form>
         <script>
             (function() {
@@ -172,6 +225,6 @@
             })();
         </script>
     {% else %}
-        <div class="i-callout">{% trans %}No abstracts are awaiting review in this track.{% endtrans %}</div>
+        <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}No abstracts are awaiting review in this track.{% endtrans %}</div></div></div>
     {% endif %}
 {% endblock %}

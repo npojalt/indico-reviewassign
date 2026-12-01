@@ -5,8 +5,12 @@ reviewer responsible for a whole track.
 
 - **Assignment board, one per track.** Conveners and organisers keep a pool
   of reviewers for the track, each shown with how many abstracts they have
-  been assigned and how many they have completed. Tick abstracts and assign
-  them to one reviewer, or remove an assignment.
+  been assigned and how many they have completed. The counts cover every
+  review written, plus the reviews still owed on abstracts that are still
+  open: an unwritten review of a withdrawn or decided abstract is no work.
+  Tick abstracts and assign them to one reviewer, or remove an assignment.
+  Each review still owed has a reminder button, which shows when its reviewer
+  was last emailed.
 - **Auto-assign.** Set how many reviews each abstract needs and, optionally,
   a maximum per reviewer. Auto-assign goes through the abstracts in number
   order and always picks the eligible reviewer with the lowest workload.
@@ -22,20 +26,42 @@ reviewer responsible for a whole track.
     relationship, other). The conveners are emailed that a replacement is
     needed. The reason appears only on the assignment board, never in an
     email, to authors or to other reviewers.
+- **Identifying information.** In double-blind, a reviewer can report that
+  an abstract gives its authors away: where (title, content, attachment, a
+  custom field) and what. Before reviewing, they can also step aside, and the
+  conveners are asked for a replacement. They can't be given that abstract
+  again. The conveners are emailed, and the board shows the report and tags
+  the abstract *Blind compromised*. From there a convener can **exclude a
+  review from judging**. Indico has no way to set a review aside, so this
+  deletes Indico's copy of it. The plugin keeps the full review, the reason,
+  and who excluded it.
 - **Reviewer queue.** Reviewers get an email listing what they were given,
   and a "My review queue" page showing only their own assignments. Once an
   abstract is decided or withdrawn, reviewing it closes: an unfinished
-  assignment moves to "Closed before you reviewed".
+  assignment moves to "Closed before you reviewed". Reviews reopened for an
+  update appear first, under "Please look again".
 - **Blind review.** Per event: double-blind (the default; reviewers see no
   author names, affiliations, emails or biographies), single-blind, or open.
   Authors never see reviewer names in any mode. Reviewers see the other
   reviews of an abstract, labelled Reviewer 1, 2, ..., only after
   submitting their own.
+- **Custom fields, field by field.** Organisers choose, for each of the
+  abstract's custom fields, whether reviewers see it: always, except in
+  double-blind (the default), or never. So a field such as "Institution"
+  stays hidden in double-blind unless someone decides otherwise.
+- **Locked reviews.** Once submitted, a review is locked (a setting, on by
+  default). A convener can **ask for an update**, with a note, which reopens
+  it and emails the reviewer.
+- **Revisions make reviews stale.** When the authors revise an abstract
+  (through Abstract Outcomes), every review written before is marked
+  *pre-revision*, reopened, and its reviewer asked to look again. Until they
+  save it, it doesn't count as completed and is left out of the score the
+  waiting list ranks by, unless "Count pre-revision scores" is on.
 - **Rubric and recommendation.** The review page asks the event's review
   questions. When the feature is switched on in an event that has none yet,
   two questions are added: *Topic relevance & fit* and *Clarity & readiness*.
   Reviewers then recommend one of: Accept, Waitlist / Reserve, Request
-  revisions or Reject.
+  revisions or Reject, and may propose a contribution type (e.g. Poster).
 
 ## How it fits with Indico
 
@@ -46,9 +72,12 @@ reviewer responsible for a whole track.
 - **Reviews.** A submitted review is a normal Indico abstract review, so
   conveners and judges see it, and its scores, in Indico's judgment screens.
 - **Recommendations.** Indico's review only knows accept and reject.
-  *Waitlist* and *Request revisions* are stored there as "accept", with the
-  real recommendation named at the top of the review comment and kept in
-  full by the plugin.
+  *Waitlist* and *Request revisions* are stored there as "accept". The real
+  recommendation is kept in Indico twice: in two yes/no review questions the
+  plugin adds and fills in ("Reviewer recommends: waitlist / reserve" and
+  "... revisions before acceptance"; not scored), and at the top of the
+  review comment. So it survives in Indico without the plugin. The proposed
+  contribution type is Indico's own review field.
 - **Decisions.** Final decisions stay in Indico's own judgment step.
 
 It works alone, and cooperates with the Abstract Outcomes and Abstract

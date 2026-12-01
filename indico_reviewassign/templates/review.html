@@ -9,7 +9,8 @@
     {% endif %}
     {% if review.ratings %}
         <ul style="margin: .5em 0 .5em 1.2em;">
-            {% for rating in review.ratings|sort(attribute='question.position') if not rating.question.is_deleted %}
+            {# The yes/no recommendation questions only repeat the badge above. #}
+            {% for rating in review.ratings|sort(attribute='question.position') if not rating.question.is_deleted and rating.question.id not in own_questions %}
                 <li>{{ rating.question.title }}: <strong>{{ rating.question.field.get_friendly_value(rating.value) }}</strong></li>
             {% endfor %}
         </ul>
@@ -28,11 +29,18 @@
             · {{ state_badge(assignment) }}
             · {% trans n=my_number %}You are Reviewer {{ n }}{% endtrans %}
         </div>
-        {% if assignment.state.name == 'assigned' and abstract.state.name == 'submitted' %}
-            <a class="i-button danger" href="{{ url_for_plugin('reviewassign.conflict', event, assignment_id=assignment.id) }}">
-                {%- trans %}Declare conflict of interest{% endtrans -%}
-            </a>
-        {% endif %}
+        <div style="display: flex; flex-wrap: wrap; gap: .4em;">
+            {% if can_report %}
+                <a class="i-button icon-eye-blocked" href="{{ url_for_plugin('reviewassign.blind_report', event, assignment_id=assignment.id) }}">
+                    {%- trans %}Report identifying information{% endtrans -%}
+                </a>
+            {% endif %}
+            {% if assignment.state.name == 'assigned' and abstract.state.name == 'submitted' %}
+                <a class="i-button danger" href="{{ url_for_plugin('reviewassign.conflict', event, assignment_id=assignment.id) }}">
+                    {%- trans %}Declare conflict of interest{% endtrans -%}
+                </a>
+            {% endif %}
+        </div>
     </div>
 
     <div class="i-box" style="margin-bottom: 1.5em;">
@@ -61,21 +69,44 @@
         <p><a class="i-button icon-bubble" href="{{ discussion_url }}">{% trans %}Discussion with the authors{% endtrans %}</a></p>
     {% endif %}
 
+    {% if assignment.update_requested_dt and form %}
+        <div class="warning-message-box" style="margin-bottom: 1em;" id="reviewassign-update-requested"><div class="message-box-content"><span class="icon"></span><div class="message-text">
+            {% if assignment.update_reason.name == 'revision' %}
+                {%- trans %}The authors have revised this abstract since you reviewed it. Please read the new version and update your review, or save it unchanged if it still stands. Until then it does not count towards the score.{% endtrans -%}
+            {% else %}
+                {%- trans %}The conveners have asked you to update this review.{% endtrans -%}
+            {% endif %}
+            {% if assignment.update_note %}<div style="white-space: pre-wrap; margin-top: .4em;"><em>{{ assignment.update_note }}</em></div>{% endif %}
+        </div></div></div>
+    {% endif %}
+
     {% if form %}
         <h3>{% if assignment.review %}{% trans %}Your review{% endtrans %}{% else %}{% trans %}Write your review{% endtrans %}{% endif %}</h3>
         {{ form_header(form, id='reviewassign-review-form') }}
         {{ form_rows(form, fields=('recommendation',)) }}
         {# core styles the rating scale only inside this container #}
         <div class="review-questions">{{ form_rows(form, fields=form.question_field_names) }}</div>
-        {{ form_rows(form, fields=('comment',)) }}
+        {{ form_rows(form, fields=('contrib_type', 'comment') if 'contrib_type' in form else ('comment',)) }}
         {% call form_footer(form) %}
             <input class="i-button big highlight" type="submit"
                    value="{% if assignment.review %}{% trans %}Update review{% endtrans %}{% else %}{% trans %}Submit review{% endtrans %}{% endif %}">
         {% endcall %}
+    {% elif locked %}
+        <h3>{% trans %}Your review{% endtrans %}</h3>
+        <div class="i-box" style="margin-bottom: 1em;" id="reviewassign-own-review">
+            <div class="i-box-content">{{ render_review(assignment.review) }}</div>
+        </div>
+        <div class="info-message-box" style="margin-bottom: 1em;"><div class="message-box-content"><span class="icon"></span><div class="message-text">
+            {%- trans %}Your review is locked now that it is submitted. If the conveners want a change they will ask you, and it will open again here.{% endtrans -%}
+        </div></div></div>
     {% elif abstract.state.name != 'submitted' %}
-        <div class="i-callout">{% trans state=abstract.public_state.title %}Reviewing is closed: this abstract is now “{{ state }}”.{% endtrans %}</div>
+        <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans state=abstract.public_state.title %}Reviewing is closed: this abstract is now “{{ state }}”.{% endtrans %}</div></div></div>
+    {% elif assignment.state.name == 'stepped_aside' %}
+        <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}You stepped aside from this review because the abstract identifies its authors.{% endtrans %}</div></div></div>
+    {% elif assignment.state.name == 'excluded' %}
+        <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}The conveners excluded your review of this abstract from judging. Thank you for it.{% endtrans %}</div></div></div>
     {% elif assignment.state.name == 'declined_coi' %}
-        <div class="i-callout">{% trans %}You declined this review for a conflict of interest.{% endtrans %}</div>
+        <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}You declined this review for a conflict of interest.{% endtrans %}</div></div></div>
     {% endif %}
 
     {% if not show_peers %}
@@ -89,7 +120,7 @@
                 </div>
             {% endfor %}
         {% else %}
-            <div class="i-callout">{% trans %}No other reviews to show yet.{% endtrans %}</div>
+            <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}No other reviews to show yet.{% endtrans %}</div></div></div>
         {% endif %}
     {% else %}
         <p class="text-superfluous">{% trans %}Other reviewers' reviews become visible once you submit your own.{% endtrans %}</p>

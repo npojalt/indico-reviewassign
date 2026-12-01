@@ -16,16 +16,45 @@ from indico_reviewassign import _
 
 
 class AssignmentState(RichIntEnum):
-    __titles__ = [None, _('To review'), _('Reviewed'), _('Declined (conflict of interest)'), _('Removed')]
+    __titles__ = [None, _('To review'), _('Reviewed'), _('Declined (conflict of interest)'), _('Removed'),
+                  _('Stepped aside (identifying information)'), _('Excluded from judging')]
     assigned = 1
     completed = 2
     declined_coi = 3
     removed = 4
+    stepped_aside = 5
+    excluded = 6
 
 
 #: The states in which an assignment counts towards a reviewer's workload and
 #: towards an abstract's target number of reviews.
 ACTIVE_STATES = (AssignmentState.assigned, AssignmentState.completed)
+
+#: The states in which a reviewer has left an abstract that still needs
+#: someone else: the conveners are asked for a replacement.
+VACATED_STATES = (AssignmentState.declined_coi, AssignmentState.stepped_aside, AssignmentState.excluded)
+
+
+class UpdateReason(RichIntEnum):
+    __titles__ = [None, _('Update requested'), _('Re-review after revision')]
+    convener = 1
+    revision = 2
+
+
+class BlindLocation(RichIntEnum):
+    __titles__ = [None, _('Title'), _('Content'), _('An attachment'), _('A custom field'), _('Somewhere else')]
+    title = 1
+    content = 2
+    attachment = 3
+    custom_field = 4
+    other = 5
+
+
+class BlindReportState(RichIntEnum):
+    __titles__ = [None, _('Open'), _('Dismissed'), _('Handled')]
+    open = 1
+    dismissed = 2
+    handled = 3
 
 
 class COIReason(RichIntEnum):
@@ -86,6 +115,16 @@ class Assignment(db.Model):
     completed_dt = db.Column(UTCDateTime, nullable=True)
     #: The core review this assignment produced, once submitted.
     review_id = db.Column(db.Integer, db.ForeignKey('event_abstracts.abstract_reviews.id'), nullable=True)
+    #: When the reviewer last saved their review.
+    saved_dt = db.Column(UTCDateTime, nullable=True)
+    #: Set while a submitted review is open again for the reviewer to update:
+    #: a convener asked, or the authors revised the abstract. Cleared when the
+    #: reviewer saves.
+    update_requested_dt = db.Column(UTCDateTime, nullable=True)
+    update_reason = db.Column(PyIntEnum(UpdateReason), nullable=True)
+    update_note = db.Column(db.Text, nullable=False, default='')
+    #: When the reviewer was last emailed about this assignment.
+    last_notified_dt = db.Column(UTCDateTime, nullable=True)
 
     event = db.relationship('Event', lazy=True)
     abstract = db.relationship('Abstract', lazy=True)
@@ -97,6 +136,12 @@ class Assignment(db.Model):
     @property
     def is_active(self):
         return self.state in ACTIVE_STATES
+
+    @property
+    def is_pre_revision(self):
+        """A submitted review written before the authors' latest revision."""
+        return (self.state == AssignmentState.completed and self.update_requested_dt is not None
+                and self.update_reason == UpdateReason.revision)
 
     @locator_property
     def locator(self):
@@ -143,7 +188,76 @@ class ReviewRecommendation(db.Model):
     comment = db.Column(db.Text, nullable=False, default='')
 
     review = db.relationship('AbstractReview', lazy=True,
-                             backref=db.backref('reviewassign_recommendation', uselist=False, lazy=True))
+                             backref=db.backref('reviewassign_recommendation', uselist=False, lazy=True,
+                                                cascade='all, delete-orphan'))
 
     def __repr__(self):
         return format_repr(self, 'review_id', recommendation=None)
+
+
+class BlindReport(db.Model):
+    """A reviewer's report that a double-blind abstract identifies its authors."""
+
+    __tablename__ = 'blind_reports'
+    __table_args__ = {'schema': 'plugin_reviewassign'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    abstract_id = db.Column(db.Integer, db.ForeignKey('event_abstracts.abstracts.id'), nullable=False, index=True)
+    assignment_id = db.Column(db.Integer, db.ForeignKey('plugin_reviewassign.assignments.id'), nullable=False,
+                              index=True)
+    location = db.Column(PyIntEnum(BlindLocation), nullable=False)
+    #: The custom field, when `location` is one.
+    field_id = db.Column(db.Integer, db.ForeignKey('events.contribution_fields.id'), nullable=True)
+    comment = db.Column(db.Text, nullable=False, default='')
+    #: Whether the reviewer stepped aside rather than carrying on.
+    stepped_aside = db.Column(db.Boolean, nullable=False, default=False)
+    created_dt = db.Column(UTCDateTime, nullable=False, default=now_utc)
+    state = db.Column(PyIntEnum(BlindReportState), nullable=False, default=BlindReportState.open)
+    resolved_by_id = db.Column(db.Integer, db.ForeignKey('users.users.id'), nullable=True)
+    resolved_dt = db.Column(UTCDateTime, nullable=True)
+
+    abstract = db.relationship('Abstract', lazy=True)
+    assignment = db.relationship('Assignment', lazy=True, backref=db.backref('blind_reports', lazy=True))
+    field = db.relationship('ContributionField', lazy=True)
+    resolved_by = db.relationship('User', lazy=True)
+
+    @property
+    def where(self):
+        if self.location == BlindLocation.custom_field and self.field:
+            return self.field.title
+        return self.location.title
+
+    def __repr__(self):
+        return format_repr(self, 'id', 'abstract_id', 'assignment_id', location=None, state=None)
+
+
+class ExcludedReview(db.Model):
+    """A copy of a review taken out of judging.
+
+    Core averages every review of an abstract into its score and has no way
+    to set one aside, so excluding a review deletes core's copy. This keeps
+    what the reviewer wrote, for the record.
+    """
+
+    __tablename__ = 'excluded_reviews'
+    __table_args__ = {'schema': 'plugin_reviewassign'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    assignment_id = db.Column(db.Integer, db.ForeignKey('plugin_reviewassign.assignments.id'), nullable=False,
+                              unique=True)
+    recommendation = db.Column(PyIntEnum(Recommendation), nullable=True)
+    comment = db.Column(db.Text, nullable=False, default='')
+    #: ``[[question title, answer as shown], ...]`` in question order.
+    ratings = db.Column(db.JSON, nullable=False, default=list)
+    score = db.Column(db.Float, nullable=True)
+    reviewed_dt = db.Column(UTCDateTime, nullable=True)
+    excluded_dt = db.Column(UTCDateTime, nullable=False, default=now_utc)
+    excluded_by_id = db.Column(db.Integer, db.ForeignKey('users.users.id'), nullable=True)
+    reason = db.Column(db.Text, nullable=False, default='')
+
+    assignment = db.relationship('Assignment', lazy=True,
+                                 backref=db.backref('excluded_review', uselist=False, lazy=True))
+    excluded_by = db.relationship('User', lazy=True)
+
+    def __repr__(self):
+        return format_repr(self, 'id', 'assignment_id')

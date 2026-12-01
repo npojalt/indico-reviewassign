@@ -51,6 +51,15 @@ class ReviewAssignPlugin(IndicoPlugin):
         'max_per_reviewer': 0,
         'show_peer_reviews': True,
         'notify_on_assign': True,
+        'lock_after_submit': True,
+        'notify_on_revision': True,
+        'count_pre_revision_scores': False,
+        #: {str(custom field id): 'always' | 'not_double' | 'never'}; a field
+        #: not listed is 'not_double'.
+        'field_visibility': {},
+        #: The yes/no core review questions this plugin fills in.
+        'waitlist_question_id': None,
+        'revisions_question_id': None,
     }
 
     def init(self):
@@ -62,6 +71,9 @@ class ReviewAssignPlugin(IndicoPlugin):
         self.connect(contract.reviewer_number, self._reviewer_number)
         self.connect(contract.blind_mode, self._blind_mode)
         self.connect(contract.recommendations, self._recommendations)
+        self.connect(contract.revision_submitted, self._revision_submitted)
+        self.connect(contract.review_status, self._review_status)
+        self.connect(contract.remind_reviewers, self._remind_reviewers)
 
     def get_blueprints(self):
         return blueprint
@@ -112,6 +124,36 @@ class ReviewAssignPlugin(IndicoPlugin):
         from indico_reviewassign.logic import recommendation_counts
         return {str(rec.title): count for rec, count in sorted(recommendation_counts(abstract).items())}
 
+    def _revision_submitted(self, abstract, user, **kwargs):
+        if not abstract.event.has_feature(FEATURE_NAME):
+            return None
+        from indico_reviewassign.logic import on_revision
+        reopened = on_revision(abstract, user)
+        if self.event_settings.get(abstract.event, 'notify_on_revision'):
+            from indico_reviewassign.notifications import notify_update_requested
+            for assignment in reopened:
+                notify_update_requested(assignment)
+        return len(reopened)
+
+    def _review_status(self, abstract, **kwargs):
+        if not abstract.event.has_feature(FEATURE_NAME):
+            return None
+        from indico_reviewassign.logic import review_status
+        return review_status(abstract)
+
+    def _remind_reviewers(self, abstract, user, **kwargs):
+        if not abstract.event.has_feature(FEATURE_NAME):
+            return None
+        from indico_reviewassign.logic import outstanding_assignments
+        from indico_reviewassign.notifications import notify_reminder, notify_update_requested
+        outstanding = outstanding_assignments(abstract)
+        for assignment in outstanding:
+            if assignment.update_requested_dt is not None:
+                notify_update_requested(assignment)
+            else:
+                notify_reminder(assignment)
+        return len(outstanding)
+
 
 class ReviewAssignFeature(EventFeature):
     name = FEATURE_NAME
@@ -126,10 +168,13 @@ class ReviewAssignFeature(EventFeature):
 
     @classmethod
     def enabled(cls, event, cloning):
-        if cloning or AbstractReviewQuestion.query.filter_by(event_id=event.id, is_deleted=False).has_rows():
+        if cloning:
             return
-        for position, (title, description) in enumerate(RUBRIC_QUESTIONS, 1):
-            db.session.add(AbstractReviewQuestion(event_id=event.id, field_type='rating', title=str(title),
-                                                  description=str(description), is_required=True,
-                                                  position=position))
-        db.session.flush()
+        if not AbstractReviewQuestion.query.filter_by(event_id=event.id, is_deleted=False).has_rows():
+            for position, (title, description) in enumerate(RUBRIC_QUESTIONS, 1):
+                db.session.add(AbstractReviewQuestion(event_id=event.id, field_type='rating', title=str(title),
+                                                      description=str(description), is_required=True,
+                                                      position=position))
+            db.session.flush()
+        from indico_reviewassign.logic import recommendation_questions
+        recommendation_questions(event, create=True)

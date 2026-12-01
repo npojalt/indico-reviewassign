@@ -4,7 +4,7 @@
 {% block title %}{% trans %}My review queue{% endtrans %}{% endblock %}
 
 {% block content %}
-    {% for state, heading in ((AssignmentState.assigned, _('To review')), (AssignmentState.completed, _('Reviewed')), (AssignmentState.declined_coi, _('Declined')), ('closed', _('Closed before you reviewed'))) %}
+    {% for state, heading in (('update', _('Please look again')), (AssignmentState.assigned, _('To review')), (AssignmentState.completed, _('Reviewed')), (AssignmentState.declined_coi, _('Declined or stepped aside')), ('closed', _('Closed before you reviewed'))) %}
         {% set items = groups[state] %}
         {% if items or state == AssignmentState.assigned %}
             <h3>{{ heading }} <span class="text-superfluous">({{ items|length }})</span></h3>
@@ -26,7 +26,7 @@
                     </tbody>
                 </table>
             {% else %}
-                <div class="i-callout">{% trans %}Nothing waiting for you.{% endtrans %}</div>
+                <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}Nothing waiting for you.{% endtrans %}</div></div></div>
             {% endif %}
         {% endif %}
     {% endfor %}

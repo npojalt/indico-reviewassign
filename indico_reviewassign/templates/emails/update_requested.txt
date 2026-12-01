@@ -1,0 +1,30 @@
+{% extends 'emails/base_i18n.txt' %}
+
+{% block subject -%}
+    {% if assignment.update_reason.name == 'revision' -%}
+        {% trans id=assignment.abstract.friendly_id %}Abstract #{{ id }} has been revised: please review it again{% endtrans %}
+    {%- else -%}
+        {% trans id=assignment.abstract.friendly_id %}Please update your review of abstract #{{ id }}{% endtrans %}
+    {%- endif %}
+{%- endblock %}
+
+{% block header_recipient %}{% trans name=assignment.user.first_name %}Dear {{ name }},{% endtrans %}{% endblock %}
+
+{% block body -%}
+{% if assignment.update_reason.name == 'revision' -%}
+{% trans id=assignment.abstract.friendly_id, title=assignment.abstract.title -%}
+The authors of abstract #{{ id }} "{{ title }}" have submitted a revised version. Your review was written
+before the change, so it no longer counts towards the abstract's score. Please read the new version and
+update your review -- or save it unchanged if it still stands.
+{%- endtrans %}
+{%- else -%}
+{% trans id=assignment.abstract.friendly_id, title=assignment.abstract.title -%}
+The conveners have asked you to look at your review of abstract #{{ id }} "{{ title }}" again. It is open
+for you to update until you save it.
+{%- endtrans %}
+{%- endif %}
+{% if assignment.update_note %}
+{{ assignment.update_note }}
+{% endif %}
+{{ url_for_plugin('reviewassign.review', assignment.event, assignment_id=assignment.id, _external=true) }}
+{%- endblock %}

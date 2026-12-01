@@ -18,8 +18,14 @@
 
 
 {% macro state_badge(assignment) -%}
-    {%- set css = {1: '', 2: 'success', 3: 'error', 4: 'visited'}[assignment.state.value] -%}
-    <span class="i-tag {{ css }}" title="{{ assignment.state.title }}">{{ assignment.state.title }}</span>
+    {%- if assignment.is_pre_revision -%}
+        <span class="i-tag warning" style="white-space: nowrap;" title="{% trans %}Written before the authors' latest revision; not counted until updated{% endtrans %}">{% trans %}Pre-revision{% endtrans %}</span>
+    {%- elif assignment.state.name == 'completed' and assignment.update_requested_dt -%}
+        <span class="i-tag warning" style="white-space: nowrap;" title="{% trans %}Reopened for the reviewer to update{% endtrans %}">{% trans %}Update requested{% endtrans %}</span>
+    {%- else -%}
+        {%- set css = {1: '', 2: 'success', 3: 'error', 4: 'visited', 5: 'error', 6: 'visited'}[assignment.state.value] -%}
+        <span class="i-tag {{ css }}" style="white-space: nowrap;" title="{{ assignment.state.title }}">{{ assignment.state.title }}</span>
+    {%- endif -%}
 {%- endmacro %}
 
 
@@ -27,11 +33,11 @@
     Double-blind shows nothing that Indico holds about who wrote it. -#}
 {% macro persons(abstract, blind_mode) %}
     {% if blind_mode == 'double' %}
-        <div class="i-callout info" style="margin: .5em 0;">
+        <div class="info-message-box" style="margin: .5em 0;"><div class="message-box-content"><span class="icon"></span><div class="message-text">
             {%- trans %}This review is double-blind: the authors' names, affiliations and contact details are
-            hidden from you. If the text of the abstract itself identifies its authors, review it on its merits
-            regardless, and tell the conveners in your comment.{% endtrans -%}
-        </div>
+            hidden from you. If the abstract itself gives its authors away, use "Report identifying information"
+            above: the conveners are told, and you can step aside.{% endtrans -%}
+        </div></div></div>
     {% else %}
         {% for label, people in ((_('Authors'), abstract.primary_authors), (_('Co-authors'), abstract.secondary_authors), (_('Speakers'), abstract.speakers)) if people %}
             <div class="info-line">

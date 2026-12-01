@@ -5,19 +5,26 @@
 
 {% block content %}
     {% if tracks %}
-        <div class="i-callout" style="margin-bottom: 1em;">
+        <div class="info-message-box" style="margin-bottom: 1em;"><div class="message-box-content"><span class="icon"></span><div class="message-text">
             {% trans %}Assignment boards:{% endtrans %}
             {% for track in tracks %}
                 <a href="{{ url_for_plugin('reviewassign.board_track', track) }}">{{ track.title }}</a>{% if not loop.last %} · {% endif %}
             {% endfor %}
-        </div>
+        </div></div></div>
     {% else %}
-        <div class="i-callout warning" style="margin-bottom: 1em;">
+        <div class="warning-message-box" style="margin-bottom: 1em;"><div class="message-box-content"><span class="icon"></span><div class="message-text">
             {% trans %}This event has no tracks. Reviewers are assigned per track, so create tracks first.{% endtrans %}
-        </div>
+        </div></div></div>
     {% endif %}
     {{ form_header(form) }}
-    {{ form_rows(form) }}
+    {{ form_rows(form, skip=form.field_names) }}
+    {% if form.field_names %}
+        <h3 id="reviewassign-field-visibility">{% trans %}Custom fields on the review page{% endtrans %}</h3>
+        <p class="text-superfluous">
+            {%- trans %}Which of the abstract's custom fields reviewers see. A field such as "Institution" gives the authors away, so in double-blind a field is hidden unless you choose "Always shown". Fields only managers may see are never shown.{% endtrans -%}
+        </p>
+        {{ form_rows(form, fields=form.field_names) }}
+    {% endif %}
     {% call form_footer(form) %}
         <input class="i-button big highlight" type="submit" value="{% trans %}Save{% endtrans %}">
     {% endcall %}

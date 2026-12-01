@@ -17,19 +17,24 @@ from indico.modules.events.abstracts.models.files import AbstractFile
 from indico.modules.events.controllers.base import RHDisplayEventBase
 from indico.modules.events.management.controllers.base import RHManageEventBase
 from indico.modules.events.tracks.models.tracks import Track
+from indico.modules.logs.models.entries import EventLogRealm, LogKind
 from indico.modules.users import User
 from indico.web.forms.base import FormDefaults
 
 from indico_reviewassign import _
 from indico_reviewassign.access import board_tracks, can_manage_track
-from indico_reviewassign.forms import AutoAssignForm, ConflictForm, PoolAddForm, SettingsForm, make_review_form
-from indico_reviewassign.logic import (AssignmentError, active_assignments, apply_plan, assign, candidate_abstracts,
-                                       declare_conflict, is_conflicted, is_open_for_review, needs_replacement,
-                                       plan_auto_assign, pool_users, recommendation_counts, remove_assignment,
-                                       reviewer_numbers, submit_review, workload)
-from indico_reviewassign.models.assignments import (ACTIVE_STATES, Assignment, AssignmentState, Recommendation,
-                                                    ReviewerPoolEntry)
-from indico_reviewassign.notifications import notify_assigned, notify_replacement_needed
+from indico_reviewassign.forms import (AutoAssignForm, BlindReportForm, ConflictForm, ExcludeReviewForm, PoolAddForm,
+                                       RequestUpdateForm, make_review_form, make_settings_form)
+from indico_reviewassign.logic import (AssignmentError, active_assignments, apply_plan, assign, can_edit_review,
+                                       candidate_abstracts, declare_conflict, exclude_review, is_conflicted,
+                                       is_open_for_review, needs_replacement, open_blind_reports, plan_auto_assign,
+                                       pool_users, recommendation_counts, recommendation_questions, remove_assignment,
+                                       report_blind, request_update, resolve_blind_report, reviewer_numbers,
+                                       submit_review, visible_field_values, workload)
+from indico_reviewassign.models.assignments import (ACTIVE_STATES, Assignment, AssignmentState, BlindLocation,
+                                                    BlindReport, BlindReportState, Recommendation, ReviewerPoolEntry)
+from indico_reviewassign.notifications import (notify_assigned, notify_blind_report, notify_reminder,
+                                               notify_replacement_needed, notify_update_requested)
 from indico_reviewassign.views import WPReviewAssignBoard, WPReviewAssignQueue, WPReviewAssignSettings
 
 
@@ -74,7 +79,8 @@ class RHBoard(RHBoardBase):
 class RHTrackBase(RHBoardBase):
     # Arguments beyond the track's own locator must be listed, or core's URL
     # normalisation rejects the request as "invalid data".
-    normalize_url_spec = {'locators': {lambda self: self.track}, 'preserved_args': {'user_id', 'assignment_id'}}
+    normalize_url_spec = {'locators': {lambda self: self.track},
+                          'preserved_args': {'user_id', 'assignment_id', 'report_id'}}
 
     def _process_args(self):
         RHBoardBase._process_args(self)
@@ -101,6 +107,8 @@ class RHBoardTrack(RHTrackBase):
                            .order_by(Assignment.id)):
             assignments[assignment.abstract_id].append(assignment)
         ineligible = {a.id: [u.full_name for u in pool if is_conflicted(a, u)] for a in abstracts}
+        reported = {r.abstract_id for r in BlindReport.query.filter(BlindReport.abstract_id.in_([a.id for a in
+                                                                                                abstracts]))}
         auto_form = AutoAssignForm(obj=FormDefaults(per_abstract=per_abstract,
                                                     cap=settings.get(self.event, 'max_per_reviewer')),
                                    formdata=None)
@@ -109,7 +117,8 @@ class RHBoardTrack(RHTrackBase):
             pool=pool, workload=workload(self.event, pool), abstracts=abstracts, assignments=assignments,
             ineligible=ineligible, per_abstract=per_abstract, auto_form=auto_form, pool_form=PoolAddForm(),
             replacements=needs_replacement(self.track, per_abstract), recommendation_counts=recommendation_counts,
-            ACTIVE_STATES=ACTIVE_STATES, AssignmentState=AssignmentState)
+            blind_reports=open_blind_reports(self.track), reported=reported, ACTIVE_STATES=ACTIVE_STATES,
+            AssignmentState=AssignmentState, BlindReportState=BlindReportState)
 
 
 class RHPoolAdd(RHTrackBase):
@@ -193,6 +202,85 @@ class RHAssignmentRemove(RHTrackBase):
         return self._back()
 
 
+class RHAssignmentActionBase(RHTrackBase):
+    def _process_args(self):
+        RHTrackBase._process_args(self)
+        self.assignment = Assignment.query.filter_by(id=request.view_args['assignment_id'],
+                                                     track_id=self.track.id).first_or_404()
+
+
+class RHRequestUpdate(RHAssignmentActionBase):
+    """Open a submitted review again, and ask its reviewer to look at it."""
+
+    def _process(self):
+        form = RequestUpdateForm()
+        if form.validate_on_submit():
+            try:
+                request_update(self.assignment, session.user, form.note.data)
+            except AssignmentError as exc:
+                flash(str(exc), 'error')
+            else:
+                notify_update_requested(self.assignment)
+                flash(_('{} has been asked to update their review.').format(self.assignment.user.full_name),
+                      'success')
+            return self._back()
+        return WPReviewAssignBoard.render_template('request_update.html', self.event, track=self.track,
+                                                   assignment=self.assignment, form=form)
+
+
+class RHRemind(RHAssignmentActionBase):
+    """Email a reviewer again about a review they still owe."""
+
+    def _process_POST(self):
+        assignment = self.assignment
+        if (assignment.state == AssignmentState.completed and assignment.update_requested_dt is not None
+                and is_open_for_review(assignment.abstract)):
+            notify_update_requested(assignment)
+        elif assignment.state == AssignmentState.assigned and is_open_for_review(assignment.abstract):
+            notify_reminder(assignment)
+        else:
+            flash(_('There is nothing outstanding to remind {} about.').format(assignment.user.full_name), 'warning')
+            return self._back()
+        assignment.abstract.log(EventLogRealm.reviewing, LogKind.other, 'Review assignment',
+                                f'Reviewer reminded about {assignment.abstract.verbose_title}', session.user,
+                                data={'Reviewer': assignment.user.full_name})
+        flash(_('Reminder sent to {}.').format(assignment.user.full_name), 'success')
+        return self._back()
+
+
+class RHBlindResolve(RHTrackBase):
+    def _process_POST(self):
+        report = (BlindReport.query
+                  .filter(BlindReport.id == request.view_args['report_id'],
+                          BlindReport.assignment.has(track_id=self.track.id))
+                  .first_or_404())
+        state = BlindReportState.dismissed if request.form.get('state') == 'dismissed' else BlindReportState.handled
+        resolve_blind_report(report, session.user, state)
+        flash(_('Report closed.'), 'success')
+        return self._back()
+
+
+class RHExcludeReview(RHAssignmentActionBase):
+    """Take a review out of judging -- e.g. one written knowing who the authors are."""
+
+    def _process(self):
+        form = ExcludeReviewForm()
+        if form.validate_on_submit():
+            try:
+                exclude_review(self.assignment, session.user, form.reason.data)
+            except AssignmentError as exc:
+                flash(str(exc), 'error')
+            else:
+                notify_replacement_needed(self.assignment)
+                flash(_('The review by {} has been excluded from judging. Assign a replacement below.')
+                      .format(self.assignment.user.full_name), 'success')
+            return self._back()
+        return WPReviewAssignBoard.render_template('exclude_review.html', self.event, track=self.track,
+                                                   assignment=self.assignment, form=form,
+                                                   reports=[r for r in open_blind_reports(self.track)
+                                                            if r.abstract_id == self.assignment.abstract_id])
+
+
 class RHAutoAssign(RHTrackBase):
     """Preview an auto-assign run on GET; carry it out on POST.
 
@@ -227,9 +315,17 @@ class RHAutoAssign(RHTrackBase):
 class RHSettings(RHManageEventBase):
     def _process(self):
         settings = _settings(self.event)
-        form = SettingsForm(obj=FormDefaults(**settings.get_all(self.event)))
+        values = settings.get_all(self.event)
+        form_cls = make_settings_form(self.event)
+        defaults = {k: v for k, v in values.items() if k != 'field_visibility'}
+        defaults.update({f'field_{k}': v for k, v in values['field_visibility'].items()})
+        form = form_cls(obj=FormDefaults(**defaults))
         if form.validate_on_submit():
-            settings.set_multi(self.event, form.data)
+            data = form.data
+            visibility = dict(values['field_visibility'])
+            for name in form.field_names:
+                visibility[name.removeprefix('field_')] = data.pop(name)
+            settings.set_multi(self.event, dict(data, field_visibility=visibility))
             flash(_('Settings saved.'), 'success')
             return redirect(url_for_plugin('reviewassign.settings', self.event))
         return WPReviewAssignSettings.render_template('settings.html', self.event, form=form,
@@ -252,6 +348,11 @@ class RHQueue(RHBoardBase):
             # neither to do nor done: it is closed.
             if assignment.state == AssignmentState.assigned and not is_open_for_review(assignment.abstract):
                 groups['closed'].append(assignment)
+            elif assignment.state == AssignmentState.completed and assignment.update_requested_dt is not None:
+                groups['update' if is_open_for_review(assignment.abstract) else AssignmentState.completed].append(
+                    assignment)
+            elif assignment.state in (AssignmentState.stepped_aside, AssignmentState.excluded):
+                groups[AssignmentState.declined_coi].append(assignment)
             else:
                 groups[assignment.state].append(assignment)
         return WPReviewAssignQueue.render_template('queue.html', self.event, groups=groups,
@@ -282,7 +383,8 @@ class RHAssignmentBase(RHBoardBase):
 
 
 class RHReview(RHAssignmentBase):
-    allowed_states = (*ACTIVE_STATES, AssignmentState.declined_coi)
+    allowed_states = (*ACTIVE_STATES, AssignmentState.declined_coi, AssignmentState.stepped_aside,
+                      AssignmentState.excluded)
 
     def _process(self):
         assignment = self.assignment
@@ -290,19 +392,21 @@ class RHReview(RHAssignmentBase):
         settings = _settings(self.event)
         blind_mode = settings.get(self.event, 'blind_mode')
         form = None
-        if assignment.state in ACTIVE_STATES and is_open_for_review(abstract):
+        if can_edit_review(assignment):
             form_cls = make_review_form(self.event)
-            defaults = {}
+            defaults = {'contrib_type': abstract.submitted_contrib_type}
             if assignment.review is not None:
                 review = assignment.review
                 record = review.reviewassign_recommendation
                 defaults = {f'question_{r.question.id}': r.value for r in review.ratings}
+                defaults['contrib_type'] = review.proposed_contribution_type
                 if record is not None:
                     defaults.update(recommendation=record.recommendation, comment=record.comment)
             form = form_cls(obj=FormDefaults(**defaults))
             if form.validate_on_submit():
                 try:
-                    submit_review(assignment, form.recommendation.data, form.comment.data, form.questions_data)
+                    submit_review(assignment, form.recommendation.data, form.comment.data, form.questions_data,
+                                  contrib_type=form.contrib_type_data)
                 except AssignmentError as exc:
                     flash(str(exc), 'error')
                 else:
@@ -318,11 +422,20 @@ class RHReview(RHAssignmentBase):
                      .order_by(Assignment.id))
             peer_reviews = [(numbers[a.user_id], a) for a in peers if a.review is not None]
         from indico_reviewassign.contract import discussion_url, first_value
+
+        # The discussion opens only once the reviewer has written their own
+        # review, so it cannot sway them.
+        discussion = (first_value(discussion_url, abstract)
+                      if assignment.state == AssignmentState.completed else None)
         return WPReviewAssignQueue.render_template(
             'review.html', self.event, assignment=assignment, abstract=abstract, form=form,
             blind_mode=blind_mode, show_peers=show_peers, peer_reviews=peer_reviews,
             my_number=reviewer_numbers(abstract)[assignment.user_id],
-            field_values=_visible_field_values(abstract), discussion_url=first_value(discussion_url, abstract),
+            field_values=visible_field_values(abstract, blind_mode), discussion_url=discussion,
+            own_questions={q.id for q, __ in recommendation_questions(self.event)},
+            locked=assignment.review is not None and form is None and is_open_for_review(abstract),
+            can_report=(blind_mode == 'double' and assignment.state in ACTIVE_STATES
+                        and is_open_for_review(abstract)),
             Recommendation=Recommendation, AssignmentState=AssignmentState)
 
 
@@ -355,9 +468,39 @@ class RHAttachment(RHAssignmentBase):
         return file.send()
 
 
-def _visible_field_values(abstract):
-    """Custom field answers a reviewer may see: active fields not restricted to managers."""
-    from indico.modules.events.contributions.models.fields import ContributionFieldVisibility
-    return [fv for fv in abstract.field_values
-            if fv.contribution_field.is_active
-            and fv.contribution_field.visibility != ContributionFieldVisibility.managers_only]
+class RHBlindReport(RHAssignmentBase):
+    """A reviewer reports that a double-blind abstract gives its authors away."""
+
+    def _check_access(self):
+        RHAssignmentBase._check_access(self)
+        if (not is_open_for_review(self.assignment.abstract)
+                or _settings(self.event).get(self.event, 'blind_mode') != 'double'):
+            raise NotFound(_('This abstract is not under double-blind review.'))
+
+    def _process(self):
+        assignment = self.assignment
+        fields = [fv.contribution_field for fv in visible_field_values(assignment.abstract, 'double')]
+        can_step_aside = assignment.state == AssignmentState.assigned
+        form = BlindReportForm(fields=fields, can_step_aside=can_step_aside)
+        if form.validate_on_submit():
+            location, field = form.location.data, None
+            if location.startswith('field:'):
+                field = next(f for f in fields if f.id == int(location.removeprefix('field:')))
+                location = BlindLocation.custom_field
+            else:
+                location = BlindLocation[location]
+            step_aside = can_step_aside and form.action.data == 'step_aside'
+            try:
+                report = report_blind(assignment, location, form.comment.data, field=field, step_aside=step_aside)
+            except AssignmentError as exc:
+                flash(str(exc), 'error')
+            else:
+                notify_blind_report(report)
+                if step_aside:
+                    flash(_('Thank you. The abstract has left your queue and the conveners have been asked to find '
+                            'another reviewer.'), 'success')
+                    return redirect(url_for_plugin('reviewassign.queue', self.event))
+                flash(_('Thank you. The conveners have been told; please review the abstract on its merits.'),
+                      'success')
+            return redirect(url_for_plugin('reviewassign.review', self.event, assignment_id=assignment.id))
+        return WPReviewAssignQueue.render_template('blind_report.html', self.event, assignment=assignment, form=form)

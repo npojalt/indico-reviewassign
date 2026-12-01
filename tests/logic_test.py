@@ -179,6 +179,8 @@ def test_submit_review_maps_to_core(make_abstract, reviewers, track, dummy_user,
 
 @pytest.mark.usefixtures('request_context')
 def test_resubmitting_updates_the_same_review(make_abstract, reviewers, track, dummy_user, question):
+    from indico_reviewassign.plugin import ReviewAssignPlugin
+    ReviewAssignPlugin.event_settings.set(track.event, 'lock_after_submit', False)
     abstract = make_abstract()
     assignment = assign(abstract, track, reviewers[0], dummy_user)
     first = submit_review(assignment, Recommendation.accept, '', {f'question_{question.id}': 2})

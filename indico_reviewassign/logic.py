@@ -11,6 +11,7 @@ from collections import defaultdict
 
 from indico.core.db import db
 from indico.modules.events.abstracts.models.abstracts import Abstract, AbstractState
+from indico.modules.events.abstracts.models.review_questions import AbstractReviewQuestion
 from indico.modules.events.abstracts.models.reviews import AbstractAction
 from indico.modules.events.abstracts.operations import create_abstract_review, update_abstract_review
 from indico.modules.events.tracks.models.tracks import Track
@@ -18,14 +19,18 @@ from indico.modules.logs.models.entries import EventLogRealm, LogKind
 from indico.util.date_time import now_utc
 
 from indico_reviewassign import _
-from indico_reviewassign.models.assignments import (ACTIVE_STATES, Assignment, AssignmentState, ConflictDeclaration,
-                                                    Recommendation, ReviewerPoolEntry, ReviewRecommendation)
+from indico_reviewassign.models.assignments import (ACTIVE_STATES, VACATED_STATES, Assignment, AssignmentState,
+                                                    BlindReport, BlindReportState, ConflictDeclaration, ExcludedReview,
+                                                    Recommendation, ReviewerPoolEntry, ReviewRecommendation,
+                                                    UpdateReason)
 
 
 #: How a recommendation is stored in core's review. Core only knows accept,
 #: reject and the track/duplicate/merge actions, and has no neutral value;
-#: Waitlist and Request Revisions are not negative, so they become `accept`,
-#: and the comment prefix written by `submit_review` names the real one.
+#: Waitlist and Request Revisions are not negative, so they become `accept`.
+#: Two yes/no questions on core's own review form (`recommendation_questions`)
+#: and the comment prefix written by `submit_review` record the real one, so
+#: that it survives in core even without this plugin.
 CORE_ACTION = {
     Recommendation.accept: AbstractAction.accept,
     Recommendation.waitlist: AbstractAction.accept,
@@ -34,8 +39,27 @@ CORE_ACTION = {
 }
 
 
+#: The yes/no core review questions that carry a recommendation core cannot
+#: hold: (event setting holding the question id, title, recommendation).
+RECOMMENDATION_QUESTIONS = (
+    ('waitlist_question_id', _('Reviewer recommends: waitlist / reserve'), Recommendation.waitlist),
+    ('revisions_question_id', _('Reviewer recommends: revisions before acceptance'),
+     Recommendation.request_revisions),
+)
+
+#: Custom field visibility to reviewers, as stored in the `field_visibility` event setting.
+FIELD_ALWAYS = 'always'
+FIELD_NOT_DOUBLE = 'not_double'
+FIELD_NEVER = 'never'
+
+
 class AssignmentError(ValueError):
     """An assignment the rules do not allow."""
+
+
+def _settings():
+    from indico_reviewassign.plugin import ReviewAssignPlugin
+    return ReviewAssignPlugin.event_settings
 
 
 def is_conflicted(abstract, user):
@@ -53,8 +77,11 @@ def is_conflicted(abstract, user):
         person = link.person
         if person.user == user or (person.email and person.email.lower() in emails):
             return True
+    # Someone who stepped aside because the abstract gave its authors away,
+    # or whose review was set aside for it, knows who wrote it.
     return (Assignment.query
-            .filter_by(abstract_id=abstract.id, user_id=user.id, state=AssignmentState.declined_coi)
+            .filter(Assignment.abstract_id == abstract.id, Assignment.user_id == user.id,
+                    Assignment.state.in_(VACATED_STATES))
             .has_rows())
 
 
@@ -87,10 +114,23 @@ def active_assignments(abstract, track):
             .all())
 
 
+def _counts_as_load():
+    """What counts as work given to a reviewer: every review they wrote, and
+    every review still to write on an abstract that is still open.
+
+    An unfinished assignment on an abstract since withdrawn, decided or
+    deleted is no work at all, and must not make its reviewer look busy.
+    """
+    return db.or_(Assignment.state == AssignmentState.completed,
+                  db.and_(Assignment.state == AssignmentState.assigned,
+                          Abstract.state == AbstractState.submitted, ~Abstract.is_deleted))
+
+
 def _load_counts(event, track=None):
-    """{user_id: number of active assignments}, in the event or only in `track`."""
+    """{user_id: workload}, in the event or only in `track`."""
     query = (db.session.query(Assignment.user_id, db.func.count())
-             .filter(Assignment.event_id == event.id, Assignment.state.in_(ACTIVE_STATES)))
+             .join(Abstract, Abstract.id == Assignment.abstract_id)
+             .filter(Assignment.event_id == event.id, _counts_as_load()))
     if track is not None:
         query = query.filter(Assignment.track_id == track.id)
     return defaultdict(int, query.group_by(Assignment.user_id).all())
@@ -103,7 +143,8 @@ def reviewer_load(event, user):
 def workload(event, users):
     """{user: (assigned, completed)} across the whole event."""
     rows = (db.session.query(Assignment.user_id, Assignment.state, db.func.count())
-            .filter(Assignment.event_id == event.id, Assignment.state.in_(ACTIVE_STATES))
+            .join(Abstract, Abstract.id == Assignment.abstract_id)
+            .filter(Assignment.event_id == event.id, _counts_as_load())
             .group_by(Assignment.user_id, Assignment.state)
             .all())
     counts = defaultdict(lambda: [0, 0])
@@ -215,9 +256,11 @@ def declare_conflict(assignment, reason, comment=''):
 
 
 def needs_replacement(track, per_abstract):
-    """Conflict declarations on abstracts that are still short of reviewers."""
+    """Reviewers who left abstracts that are still short of reviewers: a
+    declared conflict, stepping aside, or a review excluded from judging.
+    """
     declined = (Assignment.query
-                .filter_by(track_id=track.id, state=AssignmentState.declined_coi)
+                .filter(Assignment.track_id == track.id, Assignment.state.in_(VACATED_STATES))
                 .order_by(Assignment.id)
                 .all())
     result = []
@@ -236,16 +279,40 @@ def review_comment_for_core(recommendation, comment):
     return f'{prefix}\n\n{comment}' if comment else prefix
 
 
-def submit_review(assignment, recommendation, comment, questions_data):
-    """Create or update the core review for an assignment, and complete it.
+def can_edit_review(assignment):
+    """Whether the reviewer may write or change their review now.
 
-    :param questions_data: ``{'question_<id>': value}`` for every one of the
-                           event's review questions.
+    A first review always; afterwards only if reviews are not locked once
+    submitted, or the conveners (or a revision) have opened it again.
     """
     if assignment.state not in ACTIVE_STATES or not is_open_for_review(assignment.abstract):
-        raise AssignmentError(_('This assignment can no longer be reviewed.'))
-    review_data = {'proposed_action': CORE_ACTION[recommendation],
-                   'comment': review_comment_for_core(recommendation, comment)}
+        return False
+    if assignment.review is None or assignment.update_requested_dt is not None:
+        return True
+    return not _settings().get(assignment.event, 'lock_after_submit')
+
+
+def submit_review(assignment, recommendation, comment, questions_data, contrib_type=None):
+    """Create or update the core review for an assignment, and complete it.
+
+    :param questions_data: ``{'question_<id>': value}`` for the event's rubric
+                           questions; the recommendation questions are filled
+                           in here.
+    :param contrib_type: the contribution type the reviewer proposes, kept
+                         only for recommendations core stores as accept.
+    """
+    if not can_edit_review(assignment):
+        raise AssignmentError(_('This review can no longer be changed.'))
+    event = assignment.event
+    questions_data = dict(questions_data)
+    for question, rec in recommendation_questions(event, create=True):
+        questions_data[f'question_{question.id}'] = recommendation == rec
+    for question in event.abstract_review_questions:
+        questions_data.setdefault(f'question_{question.id}', None)
+    action = CORE_ACTION[recommendation]
+    review_data = {'proposed_action': action,
+                   'comment': review_comment_for_core(recommendation, comment),
+                   'proposed_contribution_type': contrib_type if action == AbstractAction.accept else None}
     if assignment.review is None:
         review = create_abstract_review(assignment.abstract, assignment.track, assignment.user, review_data,
                                         questions_data)
@@ -262,8 +329,211 @@ def submit_review(assignment, recommendation, comment, questions_data):
     if assignment.state != AssignmentState.completed:
         assignment.state = AssignmentState.completed
         assignment.completed_dt = now_utc()
+    assignment.saved_dt = now_utc()
+    assignment.update_requested_dt = None
+    assignment.update_reason = None
+    assignment.update_note = ''
     db.session.flush()
     return review
+
+
+def request_update(assignment, user, note='', reason=UpdateReason.convener):
+    """Open a submitted review again for its reviewer to update."""
+    if assignment.state != AssignmentState.completed or not is_open_for_review(assignment.abstract):
+        raise AssignmentError(_('Only a submitted review on an abstract still under review can be reopened.'))
+    assignment.update_requested_dt = now_utc()
+    # A convener's request does not make a review written before a revision
+    # current again.
+    if assignment.update_reason != UpdateReason.revision:
+        assignment.update_reason = reason
+    assignment.update_note = note or ''
+    db.session.flush()
+    what = 'Re-review after revision requested' if reason == UpdateReason.revision else 'Review update requested'
+    assignment.abstract.log(*_log_args(), f'{what} on {assignment.abstract.verbose_title}', user,
+                            data={'Track': assignment.track.title, 'Reviewer': assignment.user.full_name})
+    return assignment
+
+
+def on_revision(abstract, user):
+    """The authors revised the abstract: every review already written now predates it.
+
+    :return: the assignments reopened, for the caller to tell their reviewers.
+    """
+    if not is_open_for_review(abstract):
+        return []
+    reopened = []
+    for assignment in (Assignment.query
+                       .filter_by(abstract_id=abstract.id, state=AssignmentState.completed)
+                       .order_by(Assignment.id)):
+        request_update(assignment, user, reason=UpdateReason.revision)
+        reopened.append(assignment)
+    return reopened
+
+
+def outstanding_assignments(abstract):
+    """Reviewers who still owe a review on an open abstract: never written, or reopened."""
+    if not is_open_for_review(abstract):
+        return []
+    return [a for a in (Assignment.query
+                        .filter(Assignment.abstract_id == abstract.id, Assignment.state.in_(ACTIVE_STATES))
+                        .order_by(Assignment.id))
+            if a.state == AssignmentState.assigned or a.update_requested_dt is not None]
+
+
+def review_status(abstract):
+    """How far reviewing has got on an abstract, and its score from the reviews that count.
+
+    A review written before the authors' latest revision is not counted,
+    unless the organisers chose to count those too.
+    """
+    event = abstract.event
+    per_abstract = _settings().get(event, 'reviews_per_abstract')
+    count_stale = _settings().get(event, 'count_pre_revision_scores')
+    assignments = (Assignment.query
+                   .filter(Assignment.abstract_id == abstract.id, Assignment.state.in_(ACTIVE_STATES))
+                   .all())
+    stale_reviews = {a.review_id for a in assignments if a.is_pre_revision}
+    done = sum(1 for a in assignments if a.state == AssignmentState.completed and not a.is_pre_revision)
+    scores = [r.score for r in abstract.reviews
+              if r.score is not None and (count_stale or r.id not in stale_reviews)]
+    target = per_abstract * max(1, len(abstract.reviewed_for_tracks))
+    return {
+        'score': sum(scores) / len(scores) if scores else None,
+        'pre_revision': len(stale_reviews),
+        'counts_pre_revision': bool(count_stale),
+        'done': done,
+        'target': target,
+        'outstanding': len(outstanding_assignments(abstract)),
+        'ready': done >= target and not stale_reviews,
+    }
+
+
+def recommendation_questions(event, create=False):
+    """The yes/no core questions recording Waitlist and Request revisions, as ``[(question, recommendation)]``.
+
+    Made the first time they are needed. One the organisers deleted is not
+    brought back.
+    """
+    settings = _settings()
+    result = []
+    for setting, title, rec in RECOMMENDATION_QUESTIONS:
+        question_id = settings.get(event, setting)
+        question = AbstractReviewQuestion.get(question_id) if question_id else None
+        if question is None and question_id is None and create:
+            question = AbstractReviewQuestion(
+                event_id=event.id, field_type='bool', title=str(title), is_required=False,
+                description=str(_('Filled in by Review assignment from the recommendation the reviewer chose. '
+                                  'Not scored.')))
+            db.session.add(question)
+            db.session.flush()
+            settings.set(event, setting, question.id)
+        if question is not None and not question.is_deleted and question.event_id == event.id:
+            result.append((question, rec))
+    return result
+
+
+def rubric_questions(event):
+    """The event's review questions a reviewer answers: all but the recommendation ones."""
+    own = {q.id for q, _rec in recommendation_questions(event)}
+    return [q for q in event.abstract_review_questions if q.id not in own]
+
+
+def field_visibility(event, field):
+    return _settings().get(event, 'field_visibility').get(str(field.id), FIELD_NOT_DOUBLE)
+
+
+def visible_field_values(abstract, blind_mode):
+    """Custom field answers a reviewer may see.
+
+    Active fields not restricted to managers, and of those only the ones the
+    organisers allow in the current blind mode. In double-blind a field
+    nobody has decided about stays hidden: a field such as "Institution"
+    would give the authors away.
+    """
+    from indico.modules.events.contributions.models.fields import ContributionFieldVisibility
+    result = []
+    for fv in abstract.field_values:
+        field = fv.contribution_field
+        if not field.is_active or field.visibility == ContributionFieldVisibility.managers_only:
+            continue
+        rule = field_visibility(abstract.event, field)
+        if rule == FIELD_NEVER or (rule == FIELD_NOT_DOUBLE and blind_mode == 'double'):
+            continue
+        result.append(fv)
+    return result
+
+
+def report_blind(assignment, location, comment='', field=None, step_aside=False):
+    """Record that a double-blind abstract identifies its authors.
+
+    The reviewer may carry on, or -- if they have not reviewed it yet --
+    step aside, which asks the conveners for a replacement.
+    """
+    if assignment.state not in ACTIVE_STATES or not is_open_for_review(assignment.abstract):
+        raise AssignmentError(_('This abstract is no longer under review.'))
+    if step_aside and assignment.state != AssignmentState.assigned:
+        raise AssignmentError(_('You have already reviewed this abstract; report it without stepping aside.'))
+    report = BlindReport(abstract=assignment.abstract, assignment=assignment, location=location, field=field,
+                         comment=comment or '', stepped_aside=step_aside)
+    db.session.add(report)
+    if step_aside:
+        assignment.state = AssignmentState.stepped_aside
+    db.session.flush()
+    assignment.abstract.log(*_log_args(), f'Identifying information reported on '
+                                          f'{assignment.abstract.verbose_title}', assignment.user,
+                            data={'Track': assignment.track.title, 'Where': str(report.where),
+                                  'Reviewer stepped aside': step_aside})
+    return report
+
+
+def open_blind_reports(track):
+    return (BlindReport.query
+            .join(Assignment, Assignment.id == BlindReport.assignment_id)
+            .join(Abstract, Abstract.id == BlindReport.abstract_id)
+            .filter(Assignment.track_id == track.id, BlindReport.state == BlindReportState.open,
+                    Abstract.state == AbstractState.submitted, ~Abstract.is_deleted)
+            .order_by(BlindReport.created_dt, BlindReport.id)
+            .all())
+
+
+def resolve_blind_report(report, user, state):
+    report.state = state
+    report.resolved_by = user
+    report.resolved_dt = now_utc()
+    db.session.flush()
+
+
+def exclude_review(assignment, user, reason=''):
+    """Take a submitted review out of judging.
+
+    Core has no way to set a review aside -- it averages them all -- so its
+    copy is deleted. The plugin keeps what the reviewer wrote, and the
+    conveners are asked for a replacement reviewer.
+    """
+    review = assignment.review
+    if assignment.state != AssignmentState.completed or review is None:
+        raise AssignmentError(_('Only a submitted review can be excluded.'))
+    if not is_open_for_review(assignment.abstract):
+        raise AssignmentError(_('This abstract is no longer under review.'))
+    record = review.reviewassign_recommendation
+    rubric = set(rubric_questions(assignment.event))
+    ratings = [[r.question.title, str(r.question.field.get_friendly_value(r.value))]
+               for r in sorted(review.ratings, key=lambda r: r.question.position) if r.question in rubric]
+    db.session.add(ExcludedReview(assignment=assignment, recommendation=record.recommendation if record else None,
+                                  comment=record.comment if record else review.comment, ratings=ratings,
+                                  score=review.score, reviewed_dt=review.modified_dt or review.created_dt,
+                                  excluded_by=user, reason=reason or ''))
+    assignment.review = None
+    assignment.state = AssignmentState.excluded
+    assignment.update_requested_dt = None
+    assignment.update_reason = None
+    db.session.flush()
+    abstract = review.abstract
+    abstract.reviews.remove(review)
+    db.session.flush()
+    abstract.log(*_log_args(), f'Review excluded from judging on {abstract.verbose_title}', user,
+                 data={'Track': assignment.track.title, 'Reviewer': assignment.user.full_name,
+                       'Reason': reason or ''})
 
 
 def reviewer_numbers(abstract):

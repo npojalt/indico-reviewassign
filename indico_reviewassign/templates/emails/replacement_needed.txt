@@ -7,10 +7,22 @@
 {% block header_recipient %}{% trans %}Dear convener,{% endtrans %}{% endblock %}
 
 {% block body -%}
+{% if assignment.state.name == 'stepped_aside' -%}
+{% trans name=assignment.user.full_name, id=assignment.abstract.friendly_id, title=assignment.abstract.title, track=assignment.track.title -%}
+{{ name }} has stepped aside from reviewing abstract #{{ id }} "{{ title }}" in the track "{{ track }}",
+because it identifies its authors.
+{%- endtrans %}
+{%- elif assignment.state.name == 'excluded' -%}
+{% trans name=assignment.user.full_name, id=assignment.abstract.friendly_id, title=assignment.abstract.title, track=assignment.track.title -%}
+The review by {{ name }} of abstract #{{ id }} "{{ title }}" in the track "{{ track }}" has been excluded
+from judging.
+{%- endtrans %}
+{%- else -%}
 {% trans name=assignment.user.full_name, id=assignment.abstract.friendly_id, title=assignment.abstract.title, track=assignment.track.title -%}
 {{ name }} has declared a conflict of interest and stepped back from reviewing abstract #{{ id }}
 "{{ title }}" in the track "{{ track }}".
 {%- endtrans %}
+{%- endif %}
 
 {% trans %}Please assign a replacement reviewer on the assignment board:{% endtrans %}
 {{ url_for_plugin('reviewassign.board_track', assignment.track, _external=true) }}

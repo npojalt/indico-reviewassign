@@ -34,6 +34,18 @@ DISCUSSION_URL = 'abstractreview.discussion-url'
 OUTCOME_LABEL = 'abstractreview.outcome-label'
 #: sender: abstract -- returns (track title, rank) if it is waitlisted (Abstract Waiting List).
 WAITLIST_RANK = 'abstractreview.waitlist-rank'
+#: sender: abstract, user=... -- the authors submitted a revision; reviews written before it go stale
+#: (sent by Abstract Outcomes, received by Review Assignment, which returns how many reviewers it asked to
+#: look again).
+REVISION_SUBMITTED = 'abstractreview.revision-submitted'
+#: sender: abstract -- returns a dict about its reviews: ``score`` (mean of the reviews that count, or None),
+#: ``pre_revision`` (submitted reviews not counted because they predate a revision), ``done`` and ``target``
+#: (current reviews in, and wanted), ``outstanding`` (reviewers still to review), and ``ready`` (every wanted
+#: review is in and current) (Review Assignment).
+REVIEW_STATUS = 'abstractreview.review-status'
+#: sender: abstract, user=... -- email every reviewer who still owes a review on it; returns how many
+#: (Review Assignment).
+REMIND_REVIEWERS = 'abstractreview.remind-reviewers'
 
 assigned_reviewers = signal(ASSIGNED_REVIEWERS)
 reviewer_number = signal(REVIEWER_NUMBER)
@@ -42,6 +54,9 @@ recommendations = signal(RECOMMENDATIONS)
 discussion_url = signal(DISCUSSION_URL)
 outcome_label = signal(OUTCOME_LABEL)
 waitlist_rank = signal(WAITLIST_RANK)
+revision_submitted = signal(REVISION_SUBMITTED)
+review_status = signal(REVIEW_STATUS)
+remind_reviewers = signal(REMIND_REVIEWERS)
 
 
 def first_value(sig, sender, default=None, **kwargs):

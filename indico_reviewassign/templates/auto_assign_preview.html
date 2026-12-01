@@ -12,14 +12,14 @@
     </p>
 
     {% if shortfalls %}
-        <div class="i-callout warning">
+        <div class="warning-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">
             <strong>{% trans %}Not enough eligible reviewers for:{% endtrans %}</strong>
             <ul style="margin: .4em 0 0 1.2em;">
                 {% for abstract, missing in shortfalls %}
                     <li>#{{ abstract.friendly_id }} {{ abstract.title }} — {% trans n=missing %}{{ n }} short{% endtrans %}</li>
                 {% endfor %}
             </ul>
-        </div>
+        </div></div></div>
     {% endif %}
 
     {% if pairs %}
@@ -43,7 +43,7 @@
             <a class="i-button" href="{{ url_for_plugin('reviewassign.board_track', track) }}">{% trans %}Cancel{% endtrans %}</a>
         </form>
     {% else %}
-        <div class="i-callout">{% trans %}Nothing to assign: every abstract already has enough reviewers, or no one eligible is left.{% endtrans %}</div>
+        <div class="info-message-box"><div class="message-box-content"><span class="icon"></span><div class="message-text">{% trans %}Nothing to assign: every abstract already has enough reviewers, or no one eligible is left.{% endtrans %}</div></div></div>
         <a class="i-button" href="{{ url_for_plugin('reviewassign.board_track', track) }}">{% trans %}Back to the board{% endtrans %}</a>
     {% endif %}
 {% endblock %}

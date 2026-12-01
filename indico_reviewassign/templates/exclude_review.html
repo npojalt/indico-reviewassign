@@ -1,0 +1,28 @@
+{% extends 'events/display/conference/base.html' %}
+{% from 'forms/_form.html' import form_header, form_rows, form_footer %}
+
+{% block title %}{% trans %}Exclude a review from judging{% endtrans %}{% endblock %}
+
+{% block content %}
+    {% set abstract = assignment.abstract %}
+    <div class="danger-message-box" style="margin-bottom: 1em;"><div class="message-box-content"><span class="icon"></span><div class="message-text">
+        {% trans name=assignment.user.full_name, id=abstract.friendly_id, title=abstract.title -%}
+            The review by {{ name }} of #{{ id }} "{{ title }}" will be deleted from Indico, so that it no longer
+            counts towards the abstract's score or shows on its judgment page. This cannot be undone in Indico.
+            The plugin keeps a copy of the review, its reason and who excluded it, and the board asks for a
+            replacement reviewer.
+        {%- endtrans %}
+    </div></div></div>
+    {% for report in reports %}
+        <p class="text-superfluous">
+            {% trans name=report.assignment.user.full_name, where=report.where %}Reported by {{ name }}, in: {{ where }}{% endtrans %} —
+            <em>{{ report.comment }}</em>
+        </p>
+    {% endfor %}
+    {{ form_header(form) }}
+    {{ form_rows(form) }}
+    {% call form_footer(form) %}
+        <input class="i-button big danger" type="submit" value="{% trans %}Exclude this review{% endtrans %}">
+        <a class="i-button big" href="{{ url_for_plugin('reviewassign.board_track', track) }}">{% trans %}Cancel{% endtrans %}</a>
+    {% endcall %}
+{% endblock %}
