@@ -11,7 +11,8 @@
 Templates and migrations are package data. Nothing imports them, so nothing
 fails at install time if the packaging config stops including them -- the
 plugin loads and its pages 500 on a missing template. Every template in the
-source tree must be in the wheel.
+source tree must be in the wheel, and every translation catalogue compiled:
+a missing .mo is silent -- the plugin just shows English.
 """
 import sys
 import zipfile
@@ -35,7 +36,14 @@ def main() -> int:
 
     names = set(zipfile.ZipFile(wheels[0]).namelist())
     required = sorted(str(p) for p in Path(PACKAGE, 'templates').rglob('*') if p.is_file())
+    if not any(Path(PACKAGE, 'translations').glob('*/LC_MESSAGES/*.po')):
+        print('no translation catalogues found in the source tree')
+        return 1
     problems = [f'missing: {name}' for name in required if name not in names]
+    for po in sorted(Path(PACKAGE, 'translations').glob('*/LC_MESSAGES/*.po')):
+        mo = str(po.with_suffix('.mo'))
+        if mo not in names:
+            problems.append(f'missing compiled catalogue: {mo}')
 
     for prefix in REQUIRED_PREFIXES:
         found = sum(1 for name in names if name.startswith(prefix) and name.endswith('.py'))

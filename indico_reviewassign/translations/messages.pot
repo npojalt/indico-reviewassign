@@ -1,0 +1,1096 @@
+# Translations template for indico-plugin-reviewassign.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the indico-plugin-reviewassign project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: indico-plugin-reviewassign 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 05:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: indico_reviewassign/controllers.py
+msgid "You do not convene any track of this event."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "{} reviewer(s) added to the pool."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Choose at least one person to add."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "{} removed from the pool. Their existing assignments are kept."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "{} reviewer(s) imported from the track's Indico reviewers."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Choose a reviewer from the pool."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Tick at least one abstract."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "{count} abstract(s) assigned to {name}."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Assignment removed."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "{} has been asked to update their review."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "There is nothing outstanding to remind {} about."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "Reminder sent to {}."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Report closed."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "The review by {} has been excluded from judging. Assign a replacement below."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Check the auto-assign numbers."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "Auto-assign made {} assignment(s)."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+#, python-brace-format
+msgid "{} abstract(s) could not get enough reviewers -- add people to the pool or raise the maximum."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Settings saved."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "This assignment is no longer open to you."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Your review has been saved."
+msgstr ""
+
+#: indico_reviewassign/controllers.py indico_reviewassign/logic.py
+msgid "This abstract is no longer under review."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Thank you. The abstract has been taken out of your queue and the conveners have been asked to find another reviewer."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "This abstract is not under double-blind review."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Thank you. The abstract has left your queue and the conveners have been asked to find another reviewer."
+msgstr ""
+
+#: indico_reviewassign/controllers.py
+msgid "Thank you. The conveners have been told; please review the abstract on its merits."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Blind review"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Double-blind: reviewers do not see who wrote the abstract"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Single-blind: reviewers see the authors, authors never see the reviewers"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Open: reviewers see the authors"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid ""
+"Authors never see reviewer names in any mode. Double-blind hides the names, affiliations, emails and biographies "
+"Indico holds; text the authors typed into the abstract itself is shown as written."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Reviews per abstract"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "How many reviewers auto-assign gives each abstract."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Maximum per reviewer"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Auto-assign skips a reviewer who already has this many assignments in the event. 0 means no limit."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Show other reviews after submitting"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid ""
+"Once reviewers have submitted their own review they can read the others' on the same abstract, labelled Reviewer 1, "
+"2, ..."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Email reviewers when assigned"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "One email per reviewer for each batch of assignments."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Lock reviews once submitted"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid ""
+"A reviewer cannot change a submitted review -- after reading the others' or the discussion -- unless a convener asks "
+"for an update, or the authors revise the abstract."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Ask reviewers to look again after a revision"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid ""
+"Emails the reviewers who already reviewed an abstract when its authors revise it. Their reviews are marked \"pre-"
+"revision\" either way."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Count pre-revision scores"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid ""
+"Off: a review written before the latest revision is left out of the score used for ranking until its reviewer updates"
+" it. Indico's own judgment page always averages every review."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Shown, except in double-blind"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Always shown"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Never shown to reviewers"
+msgstr ""
+
+#: indico_reviewassign/forms.py indico_reviewassign/templates/board_track.html
+msgid "Reviewers"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "0 means no limit."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Reason"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Comment"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Optional. Seen only by the organisers and track conveners, never by authors or other reviewers."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "What should the reviewer look at?"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Optional. Included in the email to the reviewer."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Where is it?"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "What gives the authors away?"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Seen by the conveners and organisers only."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "What would you like to do?"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Carry on reviewing it on its merits"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Step aside, so that the conveners find another reviewer"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Kept with the excluded review, and written to the event log."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Recommendation"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Proposed contribution type"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "No preference"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Used when you recommend accepting it, or keeping it in reserve."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid ""
+"Seen by the conveners and organisers, and by the other reviewers of this abstract once they have submitted their own "
+"review. Never shown to the authors."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "Reviewer recommends: waitlist / reserve"
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "Reviewer recommends: revisions before acceptance"
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "This abstract is not awaiting review in this track."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+#, python-brace-format
+msgid "{name} is not in the reviewer pool of this track."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+#, python-brace-format
+msgid "{name} has a conflict of interest with abstract #{id}."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+#, python-brace-format
+msgid "{name} is already assigned to abstract #{id}."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "Only an assignment that is still to be reviewed can be declined."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+#, python-brace-format
+msgid "[Recommendation: {}]"
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "This review can no longer be changed."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "Only a submitted review on an abstract still under review can be reopened."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "Filled in by Review assignment from the recommendation the reviewer chose. Not scored."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "You have already reviewed this abstract; report it without stepping aside."
+msgstr ""
+
+#: indico_reviewassign/logic.py
+msgid "Only a submitted review can be excluded."
+msgstr ""
+
+#: indico_reviewassign/plugin.py
+msgid "Topic relevance & fit"
+msgstr ""
+
+#: indico_reviewassign/plugin.py
+msgid "Is this a worthwhile subject for the conference?"
+msgstr ""
+
+#: indico_reviewassign/plugin.py
+msgid "Clarity & readiness"
+msgstr ""
+
+#: indico_reviewassign/plugin.py
+msgid "Is the proposal ready to present as-is, or does it need coaching or refinement?"
+msgstr ""
+
+#: indico_reviewassign/plugin.py indico_reviewassign/templates/board_index.html
+#: indico_reviewassign/templates/board_track.html indico_reviewassign/templates/settings.html
+msgid "Review assignment"
+msgstr ""
+
+#: indico_reviewassign/plugin.py indico_reviewassign/templates/queue.html indico_reviewassign/templates/review.html
+msgid "My review queue"
+msgstr ""
+
+#: indico_reviewassign/plugin.py
+msgid ""
+"Assign abstracts to individual reviewers, balance their workload, check for conflicts of interest, and review single-"
+" or double-blind."
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py indico_reviewassign/templates/queue.html
+msgid "To review"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py indico_reviewassign/templates/queue.html
+msgid "Reviewed"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Declined (conflict of interest)"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Removed"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Stepped aside (identifying information)"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Excluded from judging"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py indico_reviewassign/templates/_macros.html
+msgid "Update requested"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Re-review after revision"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Title"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Content"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "An attachment"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "A custom field"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Somewhere else"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Open"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Dismissed"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Handled"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Same institution"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Recent collaborator"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Personal relationship"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Other"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Accept (ready as-is)"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Waitlist / Reserve"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Request revisions"
+msgstr ""
+
+#: indico_reviewassign/models/assignments.py
+msgid "Reject"
+msgstr ""
+
+#: indico_reviewassign/templates/_macros.html
+msgid "Written before the authors' latest revision; not counted until updated"
+msgstr ""
+
+#: indico_reviewassign/templates/_macros.html
+msgid "Pre-revision"
+msgstr ""
+
+#: indico_reviewassign/templates/_macros.html
+msgid "Reopened for the reviewer to update"
+msgstr ""
+
+#: indico_reviewassign/templates/_macros.html
+msgid ""
+"This review is double-blind: the authors' names, affiliations and contact details are hidden from you. If the "
+"abstract itself gives its authors away, use \"Report identifying information\" above: the conveners are told, and you"
+" can step aside."
+msgstr ""
+
+#: indico_reviewassign/templates/_macros.html
+msgid "Authors"
+msgstr ""
+
+#: indico_reviewassign/templates/_macros.html
+msgid "Co-authors"
+msgstr ""
+
+#: indico_reviewassign/templates/_macros.html
+msgid "Speakers"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+msgid "Auto-assign preview"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+#, python-format
+msgid "This run would make %(count)s assignment(s), aiming for %(n)s review(s) per abstract."
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+#, python-format
+msgid "No reviewer goes above %(cap)s assignments."
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+msgid "Not enough eligible reviewers for:"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+#, python-format
+msgid "%(n)s short"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html indico_reviewassign/templates/board_track.html
+msgid "Reviewer"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+msgid "New abstracts"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+msgid "Make these assignments"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html indico_reviewassign/templates/blind_report.html
+#: indico_reviewassign/templates/conflict.html indico_reviewassign/templates/exclude_review.html
+#: indico_reviewassign/templates/request_update.html
+msgid "Cancel"
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+msgid "Nothing to assign: every abstract already has enough reviewers, or no one eligible is left."
+msgstr ""
+
+#: indico_reviewassign/templates/auto_assign_preview.html
+msgid "Back to the board"
+msgstr ""
+
+#: indico_reviewassign/templates/blind_report.html indico_reviewassign/templates/review.html
+msgid "Report identifying information"
+msgstr ""
+
+#: indico_reviewassign/templates/blind_report.html
+#, python-format
+msgid ""
+"This review is double-blind, but something in #%(id)s \"%(title)s\" tells you who wrote it. The conveners are told, "
+"and can take reviews of it out of judging if they decide it cannot be reviewed blind. Nothing is said to the authors."
+msgstr ""
+
+#: indico_reviewassign/templates/blind_report.html
+msgid "Send the report"
+msgstr ""
+
+#: indico_reviewassign/templates/board_index.html
+#, python-format
+msgid "Each abstract should get %(n)s review(s). Choose a track to assign its abstracts."
+msgstr ""
+
+#: indico_reviewassign/templates/board_index.html indico_reviewassign/templates/queue.html
+#: indico_reviewassign/templates/review.html
+msgid "Track"
+msgstr ""
+
+#: indico_reviewassign/templates/board_index.html
+msgid "Abstracts under review"
+msgstr ""
+
+#: indico_reviewassign/templates/board_index.html
+msgid "Short of reviewers"
+msgstr ""
+
+#: indico_reviewassign/templates/board_index.html
+msgid "Replacements needed"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Replacement reviewers needed"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+#, python-format
+msgid "%(name)s declared a conflict"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+#, python-format
+msgid "%(name)s stepped aside: the abstract identifies its authors"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+#, python-format
+msgid "the review by %(name)s was excluded from judging"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Conflict reasons are shown only here, to organisers and conveners."
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Identifying information reported"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+#, python-format
+msgid "%(name)s, in: %(where)s"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "stepped aside"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+#, python-format
+msgid "Exclude review by %(name)s"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Mark handled"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Dismiss"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Excluding a review takes it out of the abstract's score in Indico; the plugin keeps a copy for the record."
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Reviewer pool"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Assignments across the whole event"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html indico_reviewassign/templates/queue.html
+msgid "Assigned"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Completed"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Remove reviewer"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+#, python-format
+msgid "Remove %(name)s from this track's pool? Their existing assignments stay."
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Remove from pool"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "No reviewers in this track's pool yet. Add some below, or import the track's Indico reviewers."
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Add to pool"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Import the track's Indico reviewers"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Auto-assign"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid ""
+"Goes through the abstracts in number order and gives each one reviewers until it has enough, always choosing the "
+"eligible reviewer with the fewest assignments. Authors and anyone with a declared conflict are skipped. You see the "
+"plan before anything is assigned."
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Preview auto-assign"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Abstracts"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Assign the ticked abstracts to"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "choose a reviewer…"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Assign"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "(assigned / completed)"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Select all"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html indico_reviewassign/templates/queue.html
+msgid "Abstract"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Reviews"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Recommendations"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "A reviewer reported that it identifies its authors"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Blind compromised"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Author, speaker or declared conflict -- cannot be assigned"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Ineligible:"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Email a reminder"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+#, python-format
+msgid "last emailed %(date)s"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Ask the reviewer to update this review"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "Remove this assignment"
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid ""
+"Reviews: completed / assigned / target. A pre-revision review was written before the authors' latest revision: it "
+"counts again once its reviewer updates it."
+msgstr ""
+
+#: indico_reviewassign/templates/board_track.html
+msgid "No abstracts are awaiting review in this track."
+msgstr ""
+
+#: indico_reviewassign/templates/conflict.html
+msgid "Declare a conflict of interest"
+msgstr ""
+
+#: indico_reviewassign/templates/conflict.html
+#, python-format
+msgid ""
+"You are stepping back from reviewing #%(id)s \"%(title)s\". It leaves your queue and the conveners are asked to find "
+"someone else. Your reason is seen only by the organisers and conveners -- never by the authors or the other "
+"reviewers."
+msgstr ""
+
+#: indico_reviewassign/templates/conflict.html
+msgid "Decline this review"
+msgstr ""
+
+#: indico_reviewassign/templates/exclude_review.html
+msgid "Exclude a review from judging"
+msgstr ""
+
+#: indico_reviewassign/templates/exclude_review.html
+#, python-format
+msgid ""
+"The review by %(name)s of #%(id)s \"%(title)s\" will be deleted from Indico, so that it no longer counts towards the "
+"abstract's score or shows on its judgment page. This cannot be undone in Indico. The plugin keeps a copy of the "
+"review, its reason and who excluded it, and the board asks for a replacement reviewer."
+msgstr ""
+
+#: indico_reviewassign/templates/exclude_review.html
+#, python-format
+msgid "Reported by %(name)s, in: %(where)s"
+msgstr ""
+
+#: indico_reviewassign/templates/exclude_review.html
+msgid "Exclude this review"
+msgstr ""
+
+#: indico_reviewassign/templates/queue.html
+msgid "Please look again"
+msgstr ""
+
+#: indico_reviewassign/templates/queue.html
+msgid "Declined or stepped aside"
+msgstr ""
+
+#: indico_reviewassign/templates/queue.html
+msgid "Closed before you reviewed"
+msgstr ""
+
+#: indico_reviewassign/templates/queue.html
+msgid "Nothing waiting for you."
+msgstr ""
+
+#: indico_reviewassign/templates/request_update.html
+msgid "Ask for an updated review"
+msgstr ""
+
+#: indico_reviewassign/templates/request_update.html
+#, python-format
+msgid ""
+"%(name)s's review of #%(id)s \"%(title)s\" opens again for them to change, and they are emailed. It still counts as "
+"written until they save it."
+msgstr ""
+
+#: indico_reviewassign/templates/request_update.html
+msgid "Ask for an update"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+#, python-format
+msgid "You are Reviewer %(n)s"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Declare conflict of interest"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Contribution type"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Attachments"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Discussion with the authors"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid ""
+"The authors have revised this abstract since you reviewed it. Please read the new version and update your review, or "
+"save it unchanged if it still stands. Until then it does not count towards the score."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "The conveners have asked you to update this review."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Your review"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Write your review"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Update review"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Submit review"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid ""
+"Your review is locked now that it is submitted. If the conveners want a change they will ask you, and it will open "
+"again here."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+#, python-format
+msgid "Reviewing is closed: this abstract is now “%(state)s”."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "You stepped aside from this review because the abstract identifies its authors."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "The conveners excluded your review of this abstract from judging. Thank you for it."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "You declined this review for a conflict of interest."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Other reviews"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+#, python-format
+msgid "Reviewer %(n)s"
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "No other reviews to show yet."
+msgstr ""
+
+#: indico_reviewassign/templates/review.html
+msgid "Other reviewers' reviews become visible once you submit your own."
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid "Assignment boards:"
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid "This event has no tracks. Reviewers are assigned per track, so create tracks first."
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid "Custom fields on the review page"
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid ""
+"Which of the abstract's custom fields reviewers see. A field such as \"Institution\" gives the authors away, so in "
+"double-blind a field is hidden unless you choose \"Always shown\". Fields only managers may see are never shown."
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid "Save"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/assigned.txt
+#, python-format
+msgid "Abstracts assigned to you for review: %(title)s"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/assigned.txt indico_reviewassign/templates/emails/reminder.txt
+#: indico_reviewassign/templates/emails/update_requested.txt
+#, python-format
+msgid "Dear %(name)s,"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/assigned.txt
+#, python-format
+msgid "You have been asked to review %(count)s abstract(s) for \"%(title)s\":"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/assigned.txt
+msgid "Your review queue lists them, with a link to each one:"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/assigned.txt
+msgid ""
+"If you recognise an abstract as the work of someone you are close to -- a colleague at your institution, a recent "
+"collaborator, a personal connection -- please use \"Declare conflict of interest\" on its page rather than reviewing "
+"it."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/blind_report.txt
+#, python-format
+msgid "Abstract #%(id)s may identify its authors"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/blind_report.txt indico_reviewassign/templates/emails/replacement_needed.txt
+msgid "Dear convener,"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/blind_report.txt
+#, python-format
+msgid "%(name)s reports that abstract #%(id)s \"%(title)s\" identifies its authors (where: %(where)s)."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/blind_report.txt
+msgid "They have stepped aside from reviewing it, so it needs another reviewer."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/blind_report.txt
+msgid "They are carrying on with their review."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/blind_report.txt
+msgid ""
+"The board shows the report, and lets you exclude reviews of this abstract from judging if you decide they cannot be "
+"blind:"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/reminder.txt
+#, python-format
+msgid "Reminder: your review of abstract #%(id)s"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/reminder.txt
+#, python-format
+msgid "This is a reminder that your review of abstract #%(id)s \"%(title)s\" for \"%(event)s\" is still outstanding."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/reminder.txt
+msgid "You can write it here:"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/reminder.txt
+msgid "Your review queue lists everything assigned to you:"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/replacement_needed.txt
+#, python-format
+msgid "Reviewer needed for abstract #%(id)s"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/replacement_needed.txt
+#, python-format
+msgid ""
+"%(name)s has stepped aside from reviewing abstract #%(id)s \"%(title)s\" in the track \"%(track)s\", because it "
+"identifies its authors."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/replacement_needed.txt
+#, python-format
+msgid "The review by %(name)s of abstract #%(id)s \"%(title)s\" in the track \"%(track)s\" has been excluded from judging."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/replacement_needed.txt
+#, python-format
+msgid ""
+"%(name)s has declared a conflict of interest and stepped back from reviewing abstract #%(id)s \"%(title)s\" in the "
+"track \"%(track)s\"."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/replacement_needed.txt
+msgid "Please assign a replacement reviewer on the assignment board:"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/update_requested.txt
+#, python-format
+msgid "Abstract #%(id)s has been revised: please review it again"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/update_requested.txt
+#, python-format
+msgid "Please update your review of abstract #%(id)s"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/update_requested.txt
+#, python-format
+msgid ""
+"The authors of abstract #%(id)s \"%(title)s\" have submitted a revised version. Your review was written before the "
+"change, so it no longer counts towards the abstract's score. Please read the new version and update your review -- or"
+" save it unchanged if it still stands."
+msgstr ""
+
+#: indico_reviewassign/templates/emails/update_requested.txt
+#, python-format
+msgid ""
+"The conveners have asked you to look at your review of abstract #%(id)s \"%(title)s\" again. It is open for you to "
+"update until you save it."
+msgstr ""
+

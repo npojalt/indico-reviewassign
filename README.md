@@ -86,17 +86,35 @@ through named signals (see `contract.py`), never by importing each other.
 
 ## Use
 
-1. Install, enable `reviewassign` in `PLUGINS`, and run
-   `indico db --plugin reviewassign upgrade`.
+1. Install the wheel from the latest
+   [release](../../releases) into the site's virtualenv (the release notes
+   give the exact command), enable `reviewassign` in `PLUGINS`, run
+   `indico db --plugin reviewassign upgrade`, and restart Indico.
 2. In a conference, switch on **Review assignment** under *Features*. It
    requires Call for Abstracts.
 3. Set the blind mode and the defaults under *Workflows > Review assignment*.
 4. Open the assignment board from the event's menu entry, add reviewers to
    each track's pool, and assign.
 
+## Languages
+
+English and Japanese. Each email goes out in its recipient's language (their
+Indico setting, else the server default), not the language of whoever
+triggered it.
+
 ## Development
 
     pytest tests   # with INDICO_TEST_DATABASE_URI set
+
+After changing user-facing strings, from an Indico checkout:
+
+    indico i18n extract plugin --python <repo>
+    indico i18n update plugin --python <repo>
+
+then translate the new entries in
+`indico_reviewassign/translations/ja_JP/LC_MESSAGES/messages.po`. Releases compile
+the catalogues into the wheel (`.github/workflows/release.yml`); tag
+`v<version>` to publish one.
 
 ## Licence
 

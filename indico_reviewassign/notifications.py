@@ -9,9 +9,33 @@ from collections import defaultdict
 
 from indico.core.notifications import make_email, send_email
 from indico.util.date_time import now_utc
+from indico.util.i18n import force_locale
 from indico.web.flask.templating import get_template_module
 
 from indico_reviewassign.util import track_conveners
+
+
+def _user_locale(user):
+    return user.settings.get('lang') if user else None
+
+
+def _send_per_locale(recipients, render, event, module):
+    """BCC one email per recipient language, each rendered in that language.
+
+    Core sends notifications in the recipient's language, not the language of
+    whoever clicked. A recipient without a language setting (or without an
+    account) gets the server default.
+
+    :param recipients: ``{email: locale or None}``
+    :param render: called with the locale forced; returns the template module
+    """
+    by_locale = defaultdict(set)
+    for email, locale in recipients.items():
+        by_locale[locale].add(email)
+    for locale, emails in by_locale.items():
+        with force_locale(locale):
+            email = make_email(bcc_list=emails, template=render())
+        send_email(email, event, module)
 
 
 def notify_assigned(assignments):
@@ -21,27 +45,31 @@ def notify_assigned(assignments):
         by_user[assignment.user].append(assignment)
     for user, items in by_user.items():
         event = items[0].event
-        tpl = get_template_module('reviewassign:emails/assigned.txt', event=event, user=user,
-                                  assignments=sorted(items, key=lambda a: a.abstract.friendly_id))
-        send_email(make_email(to_list={user.email}, template=tpl), event, 'Review assignment')
+        with user.force_user_locale():
+            tpl = get_template_module('reviewassign:emails/assigned.txt', event=event, user=user,
+                                      assignments=sorted(items, key=lambda a: a.abstract.friendly_id))
+            email = make_email(to_list={user.email}, template=tpl)
+        send_email(email, event, 'Review assignment')
         for assignment in items:
             assignment.last_notified_dt = now_utc()
 
 
 def notify_replacement_needed(assignment):
     """Tell the track's conveners a reviewer stepped back. Deliberately without a conflict's reason."""
-    recipients = {u.email for u in track_conveners(assignment.track)}
+    recipients = {u.email: _user_locale(u) for u in track_conveners(assignment.track)}
     if not recipients:
         return
-    tpl = get_template_module('reviewassign:emails/replacement_needed.txt', event=assignment.event,
-                              assignment=assignment)
-    send_email(make_email(bcc_list=recipients, template=tpl), assignment.event, 'Review assignment')
+    _send_per_locale(recipients, lambda: get_template_module('reviewassign:emails/replacement_needed.txt',
+                                                             event=assignment.event, assignment=assignment),
+                     assignment.event, 'Review assignment')
 
 
 def _to_reviewer(assignment, template, **kwargs):
-    tpl = get_template_module(f'reviewassign:emails/{template}', event=assignment.event, assignment=assignment,
-                              **kwargs)
-    send_email(make_email(to_list={assignment.user.email}, template=tpl), assignment.event, 'Review assignment')
+    with assignment.user.force_user_locale():
+        tpl = get_template_module(f'reviewassign:emails/{template}', event=assignment.event, assignment=assignment,
+                                  **kwargs)
+        email = make_email(to_list={assignment.user.email}, template=tpl)
+    send_email(email, assignment.event, 'Review assignment')
     assignment.last_notified_dt = now_utc()
 
 
@@ -58,9 +86,10 @@ def notify_reminder(assignment):
 def notify_blind_report(report):
     """Tell the track's conveners an abstract identifies its authors."""
     assignment = report.assignment
-    recipients = {u.email for u in track_conveners(assignment.track)}
+    recipients = {u.email: _user_locale(u) for u in track_conveners(assignment.track)}
     if not recipients:
         return
-    tpl = get_template_module('reviewassign:emails/blind_report.txt', event=assignment.event, report=report,
-                              assignment=assignment)
-    send_email(make_email(bcc_list=recipients, template=tpl), assignment.event, 'Review assignment')
+    _send_per_locale(recipients, lambda: get_template_module('reviewassign:emails/blind_report.txt',
+                                                             event=assignment.event, report=report,
+                                                             assignment=assignment),
+                     assignment.event, 'Review assignment')
