@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 (2026-12-02)
+
+- The "Review assignment" entry in event management now opens the plugin's
+  settings page. It opened the reviewers' board instead, which left the
+  settings unreachable from the menu.
+- Organisers with only the abstracts management permission can now open
+  the settings page. Before, the menu entry was shown to them but
+  the page refused them.
+
 ## 0.1.0 (2026-12-01)
 
 - First version. See README.md for what it does.

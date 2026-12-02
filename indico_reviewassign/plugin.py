@@ -84,7 +84,7 @@ class ReviewAssignPlugin(IndicoPlugin):
     def _add_management_sidemenu_item(self, sender, event, **kwargs):
         if not event.has_feature(FEATURE_NAME) or not event.can_manage(session.user, permission='abstracts'):
             return
-        return SideMenuItem('reviewassign', _('Review assignment'), url_for_plugin('reviewassign.board', event),
+        return SideMenuItem('reviewassign', _('Review assignment'), url_for_plugin('reviewassign.settings', event),
                             section='workflows', weight=19)
 
     def _add_display_sidemenu_items(self, sender, **kwargs):

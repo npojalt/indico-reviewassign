@@ -93,6 +93,8 @@ through named signals (see `contract.py`), never by importing each other.
 2. In a conference, switch on **Review assignment** under *Features*. It
    requires Call for Abstracts.
 3. Set the blind mode and the defaults under *Workflows > Review assignment*.
+   Event managers and anyone with the abstracts management permission can
+   edit them; the page links to each track's board.
 4. Open the assignment board from the event's menu entry, add reviewers to
    each track's pool, and assign.
 
