@@ -5,15 +5,17 @@
 # it and/or modify it under the terms of the MIT License;
 # see the LICENSE file for more details.
 
-from wtforms.fields import BooleanField, IntegerField, SelectField, TextAreaField
-from wtforms.validators import DataRequired, InputRequired, NumberRange, Optional
+from wtforms.fields import BooleanField, IntegerField, SelectField, StringField, TextAreaField
+from wtforms.validators import DataRequired, InputRequired, Length, NumberRange, Optional, ValidationError
 from wtforms_sqlalchemy.fields import QuerySelectField
 
+from indico.util.placeholders import render_placeholder_info
 from indico.web.forms.base import IndicoForm
 from indico.web.forms.fields import IndicoEnumRadioField, IndicoRadioField, PrincipalListField
 from indico.web.forms.widgets import SwitchWidget
 
 from indico_reviewassign import _
+from indico_reviewassign.emails import ASSIGNED, CONTEXTS, REMINDER, missing_placeholders
 from indico_reviewassign.logic import FIELD_ALWAYS, FIELD_NEVER, FIELD_NOT_DOUBLE, rubric_questions
 from indico_reviewassign.models.assignments import BlindLocation, COIReason, Recommendation
 
@@ -51,6 +53,35 @@ class SettingsForm(IndicoForm):
                                                            'always averages every review.'))
 
 
+class _EmailFields:
+    """Subject and body for the two reviewer emails, filled with the text in use (see `emails.py`)."""
+
+    assigned_subject = StringField(_('Subject'), [Length(max=200)])
+    assigned_body = TextAreaField(_('Body'), render_kw={'rows': 14})
+    reminder_subject = StringField(_('Subject'), [Length(max=200)])
+    reminder_body = TextAreaField(_('Body'), render_kw={'rows': 12})
+
+    #: (email kind, subject field, body field), in page order.
+    email_fields = ((ASSIGNED, 'assigned_subject', 'assigned_body'),
+                    (REMINDER, 'reminder_subject', 'reminder_body'))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for kind, _subject, body in self.email_fields:
+            self[body].description = render_placeholder_info(CONTEXTS[kind])
+
+    def _validate_email_body(self, kind, field):
+        missing = missing_placeholders(kind, field.data or '')
+        if field.data and missing:
+            raise ValidationError(_('Missing placeholders: {}').format(', '.join(sorted(missing))))
+
+    def validate_assigned_body(self, field):
+        self._validate_email_body(ASSIGNED, field)
+
+    def validate_reminder_body(self, field):
+        self._validate_email_body(REMINDER, field)
+
+
 FIELD_VISIBILITY_CHOICES = [
     (FIELD_NOT_DOUBLE, _('Shown, except in double-blind')),
     (FIELD_ALWAYS, _('Always shown')),
@@ -65,8 +96,9 @@ def make_settings_form(event):
         if field.is_active:
             attrs[f'field_{field.id}'] = SelectField(field.title, choices=FIELD_VISIBILITY_CHOICES,
                                                      default=FIELD_NOT_DOUBLE)
-    form_cls = type('SettingsFormWithFields', (SettingsForm,), attrs)
+    form_cls = type('SettingsFormWithFields', (_EmailFields, SettingsForm), attrs)
     form_cls.field_names = list(attrs)
+    form_cls.email_field_names = [name for _kind, *names in _EmailFields.email_fields for name in names]
     return form_cls
 
 
@@ -146,5 +178,6 @@ def make_review_form(event):
     attrs['comment'] = TextAreaField(_('Comment'), render_kw={'rows': 6},
                                      description=_('Seen by the conveners and organisers, and by the other '
                                                    'reviewers of this abstract once they have submitted their own '
-                                                   'review. Never shown to the authors.'))
+                                                   'review. The conveners may pass it on to the authors, signed '
+                                                   '"Reviewer n" -- never with your name.'))
     return type('ReviewForm', (ReviewFormBase,), attrs)

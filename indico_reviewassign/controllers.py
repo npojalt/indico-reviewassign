@@ -21,7 +21,7 @@ from indico.modules.logs.models.entries import EventLogRealm, LogKind
 from indico.modules.users import User
 from indico.web.forms.base import FormDefaults
 
-from indico_reviewassign import _
+from indico_reviewassign import _, emails
 from indico_reviewassign.access import board_tracks, can_manage_track
 from indico_reviewassign.forms import (AutoAssignForm, BlindReportForm, ConflictForm, ExcludeReviewForm, PoolAddForm,
                                        RequestUpdateForm, make_review_form, make_settings_form)
@@ -320,19 +320,28 @@ class RHSettings(RHManageEventBase):
         settings = _settings(self.event)
         values = settings.get_all(self.event)
         form_cls = make_settings_form(self.event)
-        defaults = {k: v for k, v in values.items() if k != 'field_visibility'}
+        defaults = {k: v for k, v in values.items()
+                    if k not in ('field_visibility', *emails.SETTINGS.values())}
         defaults.update({f'field_{k}': v for k, v in values['field_visibility'].items()})
+        for kind, subject_name, body_name in form_cls.email_fields:
+            text = emails.custom_email(self.event, kind) or emails.default_email(kind)
+            defaults.update({subject_name: text['subject'], body_name: text['body']})
         form = form_cls(obj=FormDefaults(**defaults))
         if form.validate_on_submit():
             data = form.data
             visibility = dict(values['field_visibility'])
             for name in form.field_names:
                 visibility[name.removeprefix('field_')] = data.pop(name)
+            for kind, subject_name, body_name in form.email_fields:
+                data[emails.SETTINGS[kind]] = emails.normalize_email(kind, data.pop(subject_name),
+                                                                     data.pop(body_name))
             settings.set_multi(self.event, dict(data, field_visibility=visibility))
             flash(_('Settings saved.'), 'success')
             return redirect(url_for_plugin('reviewassign.settings', self.event))
+        customized = {kind: emails.custom_email(self.event, kind) is not None for kind in emails.CONTEXTS}
         return WPReviewAssignSettings.render_template('settings.html', self.event, form=form,
-                                                      tracks=board_tracks(self.event, session.user))
+                                                      tracks=board_tracks(self.event, session.user),
+                                                      customized=customized)
 
 
 # --- reviewers -------------------------------------------------------------------------------------------------

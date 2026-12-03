@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Organisers can rewrite the email reviewers get when abstracts are
+  assigned, and the reminder of an outstanding review, on the settings
+  page. Both use placeholders (`{first_name}`, `{abstract_list}`,
+  `{review_url}`, ...). Until changed, the built-in text is sent in each
+  reviewer's language.
+- The review form now tells reviewers that conveners may pass their comment
+  on to the authors, signed "Reviewer n" (see Abstract Outcomes 0.2.0).
+
 ## 0.1.1 (2026-12-02)
 
 - The "Review assignment" entry in event management now opens the plugin's

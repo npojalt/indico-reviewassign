@@ -17,7 +17,18 @@
         </div></div></div>
     {% endif %}
     {{ form_header(form) }}
-    {{ form_rows(form, skip=form.field_names) }}
+    {{ form_rows(form, skip=form.field_names + form.email_field_names) }}
+    <h3 id="reviewassign-emails">{% trans %}Emails to reviewers{% endtrans %}</h3>
+    <p class="text-superfluous">
+        {%- trans %}Add a deadline, notes on the rating scales or anything else reviewers should know. Words in braces, such as {first_name}, are filled in for each reviewer. While the text is left as it is, each reviewer gets it in their own language; once you change it, everyone gets your text. Empty the body to go back to the built-in text.{% endtrans -%}
+    </p>
+    {% for kind, subject_name, body_name in form.email_fields %}
+        <h4>
+            {%- if kind == 'assigned' %}{% trans %}When abstracts are assigned{% endtrans %}{% else %}{% trans %}Reminder of an outstanding review{% endtrans %}{% endif -%}
+            {% if customized[kind] %} <span class="i-tag" style="font-size: .75rem; vertical-align: middle;">{% trans %}customised{% endtrans %}</span>{% endif %}
+        </h4>
+        {{ form_rows(form, fields=[subject_name, body_name]) }}
+    {% endfor %}
     {% if form.field_names %}
         <h3 id="reviewassign-field-visibility">{% trans %}Custom fields on the review page{% endtrans %}</h3>
         <p class="text-superfluous">

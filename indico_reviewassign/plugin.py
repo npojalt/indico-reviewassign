@@ -15,7 +15,7 @@ from indico.modules.events.features.base import EventFeature
 from indico.modules.events.layout.util import MenuEntryData
 from indico.web.menu import SideMenuItem
 
-from indico_reviewassign import _, contract
+from indico_reviewassign import _, contract, emails
 from indico_reviewassign.blueprint import blueprint
 
 
@@ -60,6 +60,10 @@ class ReviewAssignPlugin(IndicoPlugin):
         #: The yes/no core review questions this plugin fills in.
         'waitlist_question_id': None,
         'revisions_question_id': None,
+        #: The reviewer emails as {'subject': ..., 'body': ...}; None sends the
+        #: built-in text, in each reviewer's language (see `emails.py`).
+        'assigned_email': None,
+        'reminder_email': None,
     }
 
     def init(self):
@@ -74,9 +78,19 @@ class ReviewAssignPlugin(IndicoPlugin):
         self.connect(contract.revision_submitted, self._revision_submitted)
         self.connect(contract.review_status, self._review_status)
         self.connect(contract.remind_reviewers, self._remind_reviewers)
+        self.connect(signals.core.get_placeholders, self._assigned_email_placeholders,
+                     sender=emails.CONTEXTS[emails.ASSIGNED])
+        self.connect(signals.core.get_placeholders, self._reminder_email_placeholders,
+                     sender=emails.CONTEXTS[emails.REMINDER])
 
     def get_blueprints(self):
         return blueprint
+
+    def _assigned_email_placeholders(self, sender, **kwargs):
+        yield from emails.PLACEHOLDERS[emails.ASSIGNED]
+
+    def _reminder_email_placeholders(self, sender, **kwargs):
+        yield from emails.PLACEHOLDERS[emails.REMINDER]
 
     def _get_feature_definitions(self, sender, **kwargs):
         return ReviewAssignFeature

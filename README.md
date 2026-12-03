@@ -49,6 +49,15 @@ reviewer responsible for a whole track.
   abstract's custom fields, whether reviewers see it: always, except in
   double-blind (the default), or never. So a field such as "Institution"
   stays hidden in double-blind unless someone decides otherwise.
+- **Editable reviewer emails.** On the settings page, organisers can rewrite
+  the email sent when abstracts are assigned and the reminder of an
+  outstanding review -- to add a deadline, notes on the rating scales or
+  anything else. Each starts from the built-in text and lists its
+  placeholders, such as `{first_name}`, `{abstract_list}` or `{review_url}`,
+  which are filled in per reviewer; the link placeholder is required. Left
+  as it is, the built-in text goes to each reviewer in their own language;
+  once changed, everyone gets the event's text. Emptying the body restores
+  the built-in one.
 - **Locked reviews.** Once submitted, a review is locked (a setting, on by
   default). A convener can **ask for an update**, with a note, which reopens
   it and emails the reviewer.
@@ -76,7 +85,8 @@ reviewer responsible for a whole track.
   recommendation is kept in Indico twice: in two yes/no review questions the
   plugin adds and fills in ("Reviewer recommends: waitlist / reserve" and
   "... revisions before acceptance"; not scored), and at the top of the
-  review comment. So it survives in Indico without the plugin. The proposed
+  review comment. (Abstract Outcomes leaves that line out when it quotes a
+  comment to the authors.) So it survives in Indico without the plugin. The proposed
   contribution type is Indico's own review field.
 - **Decisions.** Final decisions stay in Indico's own judgment step.
 
@@ -94,7 +104,8 @@ through named signals (see `contract.py`), never by importing each other.
    requires Call for Abstracts.
 3. Set the blind mode and the defaults under *Workflows > Review assignment*.
    Event managers and anyone with the abstracts management permission can
-   edit them; the page links to each track's board.
+   edit them, including the two reviewer emails; the page links to each
+   track's board.
 4. Open the assignment board from the event's menu entry, add reviewers to
    each track's pool, and assign.
 

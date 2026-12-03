@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: indico-plugin-reviewassign 0.1.0\n"
+"Project-Id-Version: indico-plugin-reviewassign 0.1.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 05:49+0000\n"
+"POT-Creation-Date: 2026-12-03 01:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -127,6 +127,88 @@ msgstr ""
 msgid "Thank you. The conveners have been told; please review the abstract on its merits."
 msgstr ""
 
+#: indico_reviewassign/emails.py
+#, python-brace-format
+msgid "Abstracts assigned to you for review: {event_title}"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+#, python-brace-format
+msgid ""
+"Dear {first_name},\n"
+"\n"
+"You have been asked to review these abstracts for \"{event_title}\":\n"
+"\n"
+"{abstract_list}\n"
+"\n"
+"Your review queue lists them, with a link to each one:\n"
+"{queue_url}\n"
+"\n"
+"If you recognise an abstract as the work of someone you are close to -- a colleague at your institution, a recent "
+"collaborator, a personal connection -- please use \"Declare conflict of interest\" on its page rather than reviewing "
+"it."
+msgstr ""
+
+#: indico_reviewassign/emails.py
+#, python-brace-format
+msgid "Reminder: your review of abstract #{abstract_id}"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+#, python-brace-format
+msgid ""
+"Dear {first_name},\n"
+"\n"
+"This is a reminder that your review of abstract #{abstract_id} \"{abstract_title}\" for \"{event_title}\" is still "
+"outstanding.\n"
+"\n"
+"You can write it here:\n"
+"{review_url}\n"
+"\n"
+"Your review queue lists everything assigned to you:\n"
+"{queue_url}"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The reviewer's first name"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The reviewer's last name"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The title of the event"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The link to the reviewer's review queue"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The abstracts assigned, one per line: number, title and track"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "How many abstracts were assigned"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The number of the abstract"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The title of the abstract"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The track the review is for"
+msgstr ""
+
+#: indico_reviewassign/emails.py
+msgid "The link to the review page"
+msgstr ""
+
 #: indico_reviewassign/forms.py
 msgid "Blind review"
 msgstr ""
@@ -211,6 +293,19 @@ msgstr ""
 msgid ""
 "Off: a review written before the latest revision is left out of the score used for ranking until its reviewer updates"
 " it. Indico's own judgment page always averages every review."
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Subject"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+msgid "Body"
+msgstr ""
+
+#: indico_reviewassign/forms.py
+#, python-brace-format
+msgid "Missing placeholders: {}"
 msgstr ""
 
 #: indico_reviewassign/forms.py
@@ -300,7 +395,7 @@ msgstr ""
 #: indico_reviewassign/forms.py
 msgid ""
 "Seen by the conveners and organisers, and by the other reviewers of this abstract once they have submitted their own "
-"review. Never shown to the authors."
+"review. The conveners may pass it on to the authors, signed \"Reviewer n\" -- never with your name."
 msgstr ""
 
 #: indico_reviewassign/logic.py
@@ -955,6 +1050,30 @@ msgid "This event has no tracks. Reviewers are assigned per track, so create tra
 msgstr ""
 
 #: indico_reviewassign/templates/settings.html
+msgid "Emails to reviewers"
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+#, python-brace-format
+msgid ""
+"Add a deadline, notes on the rating scales or anything else reviewers should know. Words in braces, such as "
+"{first_name}, are filled in for each reviewer. While the text is left as it is, each reviewer gets it in their own "
+"language; once you change it, everyone gets your text. Empty the body to go back to the built-in text."
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid "When abstracts are assigned"
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid "Reminder of an outstanding review"
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
+msgid "customised"
+msgstr ""
+
+#: indico_reviewassign/templates/settings.html
 msgid "Custom fields on the review page"
 msgstr ""
 
@@ -966,33 +1085,6 @@ msgstr ""
 
 #: indico_reviewassign/templates/settings.html
 msgid "Save"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/assigned.txt
-#, python-format
-msgid "Abstracts assigned to you for review: %(title)s"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/assigned.txt indico_reviewassign/templates/emails/reminder.txt
-#: indico_reviewassign/templates/emails/update_requested.txt
-#, python-format
-msgid "Dear %(name)s,"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/assigned.txt
-#, python-format
-msgid "You have been asked to review %(count)s abstract(s) for \"%(title)s\":"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/assigned.txt
-msgid "Your review queue lists them, with a link to each one:"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/assigned.txt
-msgid ""
-"If you recognise an abstract as the work of someone you are close to -- a colleague at your institution, a recent "
-"collaborator, a personal connection -- please use \"Declare conflict of interest\" on its page rather than reviewing "
-"it."
 msgstr ""
 
 #: indico_reviewassign/templates/emails/blind_report.txt
@@ -1021,24 +1113,6 @@ msgstr ""
 msgid ""
 "The board shows the report, and lets you exclude reviews of this abstract from judging if you decide they cannot be "
 "blind:"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/reminder.txt
-#, python-format
-msgid "Reminder: your review of abstract #%(id)s"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/reminder.txt
-#, python-format
-msgid "This is a reminder that your review of abstract #%(id)s \"%(title)s\" for \"%(event)s\" is still outstanding."
-msgstr ""
-
-#: indico_reviewassign/templates/emails/reminder.txt
-msgid "You can write it here:"
-msgstr ""
-
-#: indico_reviewassign/templates/emails/reminder.txt
-msgid "Your review queue lists everything assigned to you:"
 msgstr ""
 
 #: indico_reviewassign/templates/emails/replacement_needed.txt
@@ -1077,6 +1151,11 @@ msgstr ""
 #: indico_reviewassign/templates/emails/update_requested.txt
 #, python-format
 msgid "Please update your review of abstract #%(id)s"
+msgstr ""
+
+#: indico_reviewassign/templates/emails/update_requested.txt
+#, python-format
+msgid "Dear %(name)s,"
 msgstr ""
 
 #: indico_reviewassign/templates/emails/update_requested.txt

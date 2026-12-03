@@ -12,6 +12,7 @@ from indico.util.date_time import now_utc
 from indico.util.i18n import force_locale
 from indico.web.flask.templating import get_template_module
 
+from indico_reviewassign.emails import ASSIGNED, REMINDER, render_email
 from indico_reviewassign.util import track_conveners
 
 
@@ -46,10 +47,8 @@ def notify_assigned(assignments):
     for user, items in by_user.items():
         event = items[0].event
         with user.force_user_locale():
-            tpl = get_template_module('reviewassign:emails/assigned.txt', event=event, user=user,
-                                      assignments=sorted(items, key=lambda a: a.abstract.friendly_id))
-            email = make_email(to_list={user.email}, template=tpl)
-        send_email(email, event, 'Review assignment')
+            subject, body = render_email(ASSIGNED, user=user, event=event, assignments=items)
+        send_email(make_email(to_list={user.email}, subject=subject, body=body), event, 'Review assignment')
         for assignment in items:
             assignment.last_notified_dt = now_utc()
 
@@ -80,7 +79,11 @@ def notify_update_requested(assignment):
 
 def notify_reminder(assignment):
     """Remind a reviewer of a review they still owe."""
-    _to_reviewer(assignment, 'reminder.txt')
+    user, event = assignment.user, assignment.event
+    with user.force_user_locale():
+        subject, body = render_email(REMINDER, user=user, event=event, assignment=assignment)
+    send_email(make_email(to_list={user.email}, subject=subject, body=body), event, 'Review assignment')
+    assignment.last_notified_dt = now_utc()
 
 
 def notify_blind_report(report):
