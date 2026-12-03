@@ -2,7 +2,7 @@
 name = 'indico-plugin-reviewassign'
 description = 'Assign individual abstracts to reviewers, with workload balancing, conflict-of-interest checks and blind review'
 readme = 'README.md'
-version = '0.1.1'
+version = '0.2.0'
 license = 'MIT'
 authors = [
     { name = 'Adam Jenkins' },

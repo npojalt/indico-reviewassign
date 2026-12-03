@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-03)
 
 - Organisers can rewrite the email reviewers get when abstracts are
   assigned, and the reminder of an outstanding review, on the settings
